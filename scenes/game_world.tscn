@@ -1,12 +1,12 @@
 [gd_scene format=3 uid="uid://bfvegsq5qswr4"]
 
-[ext_resource type="Texture2D" uid="uid://x4deln3juyw3" path="res://assets/train1.png" id="1_bvgre"]
-[ext_resource type="FontFile" uid="uid://c3vmewmweyrnr" path="res://assets/SyneMono-Regular.ttf" id="1_e08lw"]
-[ext_resource type="Shader" uid="uid://bj7pne44ar30i" path="res://invert_colour.gdshader" id="1_ea1x0"]
-[ext_resource type="Shader" uid="uid://dulh714s4h40d" path="res://three_tone_shader.gdshader" id="1_hly68"]
-[ext_resource type="Script" uid="uid://b5dis8okrqa63" path="res://float_text.gd" id="2_e3xe6"]
-[ext_resource type="StyleBox" uid="uid://b428t0e1ruqny" path="res://new_style_box_flat.tres" id="3_mcbma"]
-[ext_resource type="Script" uid="uid://cuaqqvjvx81de" path="res://float_sprite.gd" id="6_ik71a"]
+[ext_resource type="FontFile" uid="uid://c3vmewmweyrnr" path="res://assets/SyneMono-Regular.ttf" id="1_bhwwd"]
+[ext_resource type="Script" uid="uid://b5dis8okrqa63" path="res://scripts/float_text.gd" id="2_pdbwf"]
+[ext_resource type="StyleBox" uid="uid://b428t0e1ruqny" path="res://shaders/new_style_box_flat.tres" id="3_u1jpj"]
+[ext_resource type="Shader" uid="uid://bj7pne44ar30i" path="res://shaders/invert_colour.gdshader" id="4_uh34q"]
+[ext_resource type="Texture2D" uid="uid://x4deln3juyw3" path="res://assets/train1.png" id="5_ph1f2"]
+[ext_resource type="Script" uid="uid://cuaqqvjvx81de" path="res://scripts/float_sprite.gd" id="6_odt01"]
+[ext_resource type="Shader" uid="uid://dulh714s4h40d" path="res://shaders/three_tone_shader.gdshader" id="7_6ll7h"]
 
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_mcbma"]
 content_margin_left = 24.0
@@ -39,7 +39,7 @@ shadow_color = Color(18.892157, 18.892157, 18.892157, 1)
 shadow_size = 6
 
 [sub_resource type="ShaderMaterial" id="ShaderMaterial_ea1x0"]
-shader = ExtResource("1_ea1x0")
+shader = ExtResource("4_uh34q")
 
 [sub_resource type="Gradient" id="Gradient_smoke_tex"]
 offsets = PackedFloat32Array(0, 0.45, 0.78, 1)
@@ -73,7 +73,7 @@ gradient = SubResource("Gradient_vcx74")
 fill = 1
 
 [sub_resource type="ShaderMaterial" id="ShaderMaterial_y32ns"]
-shader = ExtResource("1_hly68")
+shader = ExtResource("7_6ll7h")
 shader_parameter/light_colour = Color(0.95, 0.92, 0.85, 1)
 shader_parameter/median_colour = Color(0.45, 0.42, 0.48, 1)
 shader_parameter/dark_colour = Color(0.12, 0.1, 0.14, 1)
@@ -95,7 +95,7 @@ offset_left = -1.0
 offset_top = 48.0
 offset_right = 299.0
 offset_bottom = 302.0
-theme_override_fonts/normal_font = ExtResource("1_e08lw")
+theme_override_fonts/normal_font = ExtResource("1_bhwwd")
 theme_override_font_sizes/normal_font_size = 24
 theme_override_font_sizes/bold_font_size = 64
 bbcode_enabled = true
@@ -106,7 +106,7 @@ EXPRESS[/b]
 fit_content = true
 tab_size = 1
 vertical_alignment = 3
-script = ExtResource("2_e3xe6")
+script = ExtResource("2_pdbwf")
 
 [node name="Button" type="Button" parent="MenuContainer" unique_id=704311173]
 offset_left = 33.0
@@ -115,9 +115,9 @@ offset_right = 134.0
 offset_bottom = 398.0
 scale = Vector2(0.9, 1)
 theme_override_colors/font_pressed_color = Color(0, 0, 0, 1)
-theme_override_fonts/font = ExtResource("1_e08lw")
+theme_override_fonts/font = ExtResource("1_bhwwd")
 theme_override_font_sizes/font_size = 24
-theme_override_styles/normal = ExtResource("3_mcbma")
+theme_override_styles/normal = ExtResource("3_u1jpj")
 theme_override_styles/pressed = SubResource("StyleBoxFlat_mcbma")
 theme_override_styles/hover = SubResource("StyleBoxFlat_ik71a")
 text = "PLAY"
@@ -128,9 +128,9 @@ text = "PLAY"
 material = SubResource("ShaderMaterial_ea1x0")
 position = Vector2(1424, 222)
 scale = Vector2(0.612552, 0.61255205)
-texture = ExtResource("1_bvgre")
+texture = ExtResource("5_ph1f2")
 flip_h = true
-script = ExtResource("6_ik71a")
+script = ExtResource("6_odt01")
 
 [node name="SmokeParticles" type="CPUParticles2D" parent="TrainButt" unique_id=1894512031]
 position = Vector2(475, 48)
