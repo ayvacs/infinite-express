@@ -1,8 +1,25 @@
 [gd_scene format=3 uid="uid://bfvegsq5qswr4"]
 
 [ext_resource type="Texture2D" uid="uid://x4deln3juyw3" path="res://assets/train1.png" id="1_bvgre"]
+[ext_resource type="FontFile" uid="uid://c3vmewmweyrnr" path="res://assets/SyneMono-Regular.ttf" id="1_e08lw"]
 [ext_resource type="Shader" uid="uid://bj7pne44ar30i" path="res://invert_colour.gdshader" id="1_ea1x0"]
 [ext_resource type="Shader" uid="uid://dulh714s4h40d" path="res://three_tone_shader.gdshader" id="1_hly68"]
+[ext_resource type="Script" uid="uid://b5dis8okrqa63" path="res://float_text.gd" id="2_e3xe6"]
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_e3xe6"]
+content_margin_left = 24.0
+content_margin_top = 12.0
+content_margin_right = 24.0
+content_margin_bottom = 12.0
+bg_color = Color(0, 0, 0, 1)
+border_color = Color(1, 1, 1, 1)
+corner_radius_top_left = 12
+corner_radius_top_right = 12
+corner_radius_bottom_right = 12
+corner_radius_bottom_left = 12
+corner_detail = 2
+shadow_color = Color(18.892157, 18.892157, 18.892157, 1)
+shadow_size = 6
 
 [sub_resource type="ShaderMaterial" id="ShaderMaterial_ea1x0"]
 shader = ExtResource("1_ea1x0")
@@ -32,6 +49,39 @@ shader_parameter/hatch_thickness_3 = 3.0
 
 [node name="GameWorld" type="Node2D" unique_id=758339415]
 
+[node name="MenuContainer" type="CanvasLayer" parent="." unique_id=1492218362]
+offset = Vector2(24, 0)
+transform = Transform2D(1, 0, 0, 1, 24, 0)
+
+[node name="GameName" type="RichTextLabel" parent="MenuContainer" unique_id=1761372651]
+offset_left = -1.0
+offset_top = 48.0
+offset_right = 299.0
+offset_bottom = 302.0
+theme_override_fonts/normal_font = ExtResource("1_e08lw")
+theme_override_font_sizes/normal_font_size = 24
+theme_override_font_sizes/bold_font_size = 64
+bbcode_enabled = true
+text = "[b]INFINITE
+EXPRESS[/b]
+	a 3x3x3 game
+	by ayvacs"
+fit_content = true
+tab_size = 1
+vertical_alignment = 3
+script = ExtResource("2_e3xe6")
+
+[node name="Button" type="Button" parent="MenuContainer" unique_id=704311173]
+offset_left = 33.0
+offset_top = 344.0
+offset_right = 134.0
+offset_bottom = 398.0
+scale = Vector2(0.9, 1)
+theme_override_fonts/font = ExtResource("1_e08lw")
+theme_override_font_sizes/font_size = 24
+theme_override_styles/normal = SubResource("StyleBoxFlat_e3xe6")
+text = "PLAY"
+
 [node name="TrainFirstCarraige" type="StaticBody2D" parent="." unique_id=121489233]
 
 [node name="Train1" type="Sprite2D" parent="TrainFirstCarraige" unique_id=548384170]
@@ -53,9 +103,9 @@ position = Vector2(492, 343.00003)
 scale = Vector2(5, 5)
 texture = SubResource("GradientTexture2D_vcx74")
 
-[node name="CanvasLayer" type="CanvasLayer" parent="." unique_id=1123209779]
+[node name="ShaderContainer" type="CanvasLayer" parent="." unique_id=1123209779]
 
-[node name="ColorRect" type="ColorRect" parent="CanvasLayer" unique_id=342853796]
+[node name="ColorRect" type="ColorRect" parent="ShaderContainer" unique_id=342853796]
 material = SubResource("ShaderMaterial_y32ns")
 anchors_preset = 15
 anchor_right = 1.0
