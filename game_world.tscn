@@ -1,6 +1,14 @@
 [gd_scene format=3 uid="uid://bfvegsq5qswr4"]
 
+[ext_resource type="Texture2D" uid="uid://x4deln3juyw3" path="res://assets/train1.png" id="1_bvgre"]
+[ext_resource type="Shader" uid="uid://bj7pne44ar30i" path="res://invert_colour.gdshader" id="1_ea1x0"]
 [ext_resource type="Shader" uid="uid://dulh714s4h40d" path="res://three_tone_shader.gdshader" id="1_hly68"]
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_ea1x0"]
+shader = ExtResource("1_ea1x0")
+
+[sub_resource type="PlaceholderTexture2D" id="PlaceholderTexture2D_f8hqs"]
+size = Vector2(500, 100)
 
 [sub_resource type="Gradient" id="Gradient_vcx74"]
 colors = PackedColorArray(1, 1, 1, 1, 0, 0, 0, 1)
@@ -24,7 +32,23 @@ shader_parameter/hatch_thickness_3 = 3.0
 
 [node name="GameWorld" type="Node2D" unique_id=758339415]
 
+[node name="TrainFirstCarraige" type="StaticBody2D" parent="." unique_id=121489233]
+
+[node name="Train1" type="Sprite2D" parent="TrainFirstCarraige" unique_id=548384170]
+material = SubResource("ShaderMaterial_ea1x0")
+position = Vector2(1424, 222)
+scale = Vector2(0.612552, 0.61255205)
+texture = ExtResource("1_bvgre")
+
+[node name="WorldFloor" type="StaticBody2D" parent="." unique_id=2042983439]
+visible = false
+
+[node name="Sprite2D" type="Sprite2D" parent="WorldFloor" unique_id=683916167]
+position = Vector2(240, 322)
+texture = SubResource("PlaceholderTexture2D_f8hqs")
+
 [node name="Sprite2D" type="Sprite2D" parent="." unique_id=2101263525]
+visible = false
 position = Vector2(492, 343.00003)
 scale = Vector2(5, 5)
 texture = SubResource("GradientTexture2D_vcx74")
