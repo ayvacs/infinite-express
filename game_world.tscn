@@ -6,6 +6,7 @@
 [ext_resource type="Shader" uid="uid://dulh714s4h40d" path="res://three_tone_shader.gdshader" id="1_hly68"]
 [ext_resource type="Script" uid="uid://b5dis8okrqa63" path="res://float_text.gd" id="2_e3xe6"]
 [ext_resource type="StyleBox" uid="uid://b428t0e1ruqny" path="res://new_style_box_flat.tres" id="3_mcbma"]
+[ext_resource type="Script" uid="uid://cuaqqvjvx81de" path="res://float_sprite.gd" id="6_ik71a"]
 
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_mcbma"]
 content_margin_left = 24.0
@@ -39,6 +40,26 @@ shadow_size = 6
 
 [sub_resource type="ShaderMaterial" id="ShaderMaterial_ea1x0"]
 shader = ExtResource("1_ea1x0")
+
+[sub_resource type="Gradient" id="Gradient_smoke_tex"]
+offsets = PackedFloat32Array(0, 0.45, 0.78, 1)
+colors = PackedColorArray(1, 1, 1, 1, 0.85, 0.85, 0.85, 0.85, 0.5, 0.5, 0.5, 0.4, 0.2, 0.2, 0.2, 0)
+
+[sub_resource type="GradientTexture2D" id="GradientTexture2D_smoke"]
+gradient = SubResource("Gradient_smoke_tex")
+width = 48
+height = 48
+fill = 1
+fill_from = Vector2(0.5, 0.5)
+fill_to = Vector2(0.5, 0)
+
+[sub_resource type="Curve" id="Curve_smoke_scale"]
+_data = [Vector2(0, 0.35), 0.0, 1.8, 0, 0, Vector2(0.55, 1.05), 0.7, 0.7, 0, 0, Vector2(1, 1.4), 0.2, 0.0, 0, 0]
+point_count = 3
+
+[sub_resource type="Gradient" id="Gradient_smoke_color"]
+offsets = PackedFloat32Array(0, 0.35, 0.7, 1)
+colors = PackedColorArray(1, 1, 1, 0.95, 0.75, 0.75, 0.75, 0.85, 0.5, 0.5, 0.5, 0.5, 0.2, 0.2, 0.2, 0)
 
 [sub_resource type="PlaceholderTexture2D" id="PlaceholderTexture2D_f8hqs"]
 size = Vector2(500, 100)
@@ -101,13 +122,37 @@ theme_override_styles/pressed = SubResource("StyleBoxFlat_mcbma")
 theme_override_styles/hover = SubResource("StyleBoxFlat_ik71a")
 text = "PLAY"
 
-[node name="TrainFirstCarraige" type="StaticBody2D" parent="." unique_id=121489233]
+[node name="TrainButt" type="StaticBody2D" parent="." unique_id=121489233]
 
-[node name="Train1" type="Sprite2D" parent="TrainFirstCarraige" unique_id=548384170]
+[node name="Train1" type="Sprite2D" parent="TrainButt" unique_id=548384170]
 material = SubResource("ShaderMaterial_ea1x0")
 position = Vector2(1424, 222)
 scale = Vector2(0.612552, 0.61255205)
 texture = ExtResource("1_bvgre")
+flip_h = true
+script = ExtResource("6_ik71a")
+
+[node name="SmokeParticles" type="CPUParticles2D" parent="TrainButt" unique_id=1894512031]
+position = Vector2(475, 48)
+amount = 28
+texture = SubResource("GradientTexture2D_smoke")
+lifetime = 2.2
+preprocess = 2.0
+emission_shape = 3
+emission_rect_extents = Vector2(12, 2)
+direction = Vector2(-0.85, -0.5)
+spread = 22.0
+gravity = Vector2(-12, -18)
+initial_velocity_min = 30.0
+initial_velocity_max = 50.0
+angular_velocity_min = -35.0
+angular_velocity_max = 35.0
+damping_min = 8.0
+damping_max = 16.0
+scale_amount_min = 0.45
+scale_amount_max = 0.85
+scale_amount_curve = SubResource("Curve_smoke_scale")
+color_ramp = SubResource("Gradient_smoke_color")
 
 [node name="WorldFloor" type="StaticBody2D" parent="." unique_id=2042983439]
 visible = false
