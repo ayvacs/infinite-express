@@ -5,13 +5,29 @@
 [ext_resource type="Shader" uid="uid://bj7pne44ar30i" path="res://invert_colour.gdshader" id="1_ea1x0"]
 [ext_resource type="Shader" uid="uid://dulh714s4h40d" path="res://three_tone_shader.gdshader" id="1_hly68"]
 [ext_resource type="Script" uid="uid://b5dis8okrqa63" path="res://float_text.gd" id="2_e3xe6"]
+[ext_resource type="StyleBox" uid="uid://b428t0e1ruqny" path="res://new_style_box_flat.tres" id="3_mcbma"]
 
-[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_e3xe6"]
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_mcbma"]
 content_margin_left = 24.0
 content_margin_top = 12.0
 content_margin_right = 24.0
 content_margin_bottom = 12.0
-bg_color = Color(0, 0, 0, 1)
+bg_color = Color(0.16616917, 0.16616917, 0.1661691, 0.7137255)
+border_color = Color(1, 1, 1, 1)
+corner_radius_top_left = 12
+corner_radius_top_right = 12
+corner_radius_bottom_right = 12
+corner_radius_bottom_left = 12
+corner_detail = 2
+shadow_color = Color(18.892157, 18.892157, 18.892157, 1)
+shadow_size = 6
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_ik71a"]
+content_margin_left = 24.0
+content_margin_top = 12.0
+content_margin_right = 24.0
+content_margin_bottom = 12.0
+bg_color = Color(0.0885599, 0.0885599, 0.0885599, 1)
 border_color = Color(1, 1, 1, 1)
 corner_radius_top_left = 12
 corner_radius_top_right = 12
@@ -77,9 +93,12 @@ offset_top = 344.0
 offset_right = 134.0
 offset_bottom = 398.0
 scale = Vector2(0.9, 1)
+theme_override_colors/font_pressed_color = Color(0, 0, 0, 1)
 theme_override_fonts/font = ExtResource("1_e08lw")
 theme_override_font_sizes/font_size = 24
-theme_override_styles/normal = SubResource("StyleBoxFlat_e3xe6")
+theme_override_styles/normal = ExtResource("3_mcbma")
+theme_override_styles/pressed = SubResource("StyleBoxFlat_mcbma")
+theme_override_styles/hover = SubResource("StyleBoxFlat_ik71a")
 text = "PLAY"
 
 [node name="TrainFirstCarraige" type="StaticBody2D" parent="." unique_id=121489233]
