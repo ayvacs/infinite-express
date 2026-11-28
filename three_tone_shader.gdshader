@@ -1,0 +1,58 @@
+shader_type canvas_item;
+// CONFIG
+
+// Colour pickers
+uniform vec4 light_colour : source_color = vec4(0.95, 0.92, 0.85, 1.0);
+uniform vec4 median_colour : source_color = vec4(0.45, 0.42, 0.48, 1.0);
+uniform vec4 dark_colour : source_color = vec4(0.12, 0.10, 0.14, 1.0);
+
+// Control where shadows start and end
+uniform float shadow_threshold : hint_range(0.0, 1.0) = 0.35;
+uniform float highlight_threshold : hint_range(0.0, 1.0) = 0.65;
+
+// Sliders to control the look of the crosshatching.
+uniform float hatch_size : hint_range(2.0, 30.0) = 8.0;
+uniform float hatch_thickness : hint_range(0.5, 5.0) = 1.5;
+
+// Captures everything rendered behind this ColorRect
+uniform sampler2D screen_texture : hint_screen_texture, filter_nearest;
+
+
+
+// Fragment is a function that runs for each pixel ("fragment")
+// to calculatre its final colour.
+void fragment()
+{
+    // Original colour of the pixel on the screen, before
+    // adding any effects.
+    vec4 original_colour = texture(screen_texture, SCREEN_UV);
+    
+    // Calc brightness w/ Rec 601 Luma
+    // Human eyes are much more sensitive to green light than blue light,
+    // so green gets 58.7% of the weight, red gets 29.9%, and blue gets only 11.4%.
+    // https://en.wikipedia.org/wiki/Rec._601
+    float brightness = dot(original_colour.rgb, vec3(0.299, 0.587, 0.114));
+    
+    // Crosshatching by making diagonal lines with
+    // the pixel coordinates.
+    float line_1 = mod(FRAGCOORD.x + FRAGCOORD.y, hatch_size);
+    float line_2 = mod(FRAGCOORD.x - FRAGCOORD.y, hatch_size);
+    
+    // Check if the current pixel falls on either diagonal line
+    bool is_hatch = (line_1 < hatch_thickness) || (line_2 < hatch_thickness);
+    
+    // Assign the final colour of the pixel:
+    // Dark tone.
+    if (brightness < shadow_threshold)
+        COLOR = dark_colour;
+    // Light tone.
+    else if (brightness > highlight_threshold)
+        COLOR = light_colour;
+    // Crosshatching.
+    else if (is_hatch)
+        COLOR = median_colour;
+    // Fallback
+    else {
+        COLOR = light_colour;
+    }
+}
