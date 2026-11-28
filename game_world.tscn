@@ -2,6 +2,12 @@
 
 [ext_resource type="Shader" uid="uid://dulh714s4h40d" path="res://three_tone_shader.gdshader" id="1_hly68"]
 
+[sub_resource type="Gradient" id="Gradient_hly68"]
+
+[sub_resource type="GradientTexture2D" id="GradientTexture2D_vcx74"]
+gradient = SubResource("Gradient_hly68")
+fill = 1
+
 [sub_resource type="ShaderMaterial" id="ShaderMaterial_y32ns"]
 shader = ExtResource("1_hly68")
 shader_parameter/light_colour = Color(0.95, 0.92, 0.85, 1)
@@ -10,9 +16,16 @@ shader_parameter/dark_colour = Color(0.12, 0.1, 0.14, 1)
 shader_parameter/shadow_threshold = 0.35
 shader_parameter/highlight_threshold = 0.65
 shader_parameter/hatch_size = 8.0
-shader_parameter/hatch_thickness = 1.5
+shader_parameter/hatch_thickness_1 = 1.0
+shader_parameter/hatch_thickness_2 = 2.0
+shader_parameter/hatch_thickness_3 = 3.0
 
 [node name="GameWorld" type="Node2D" unique_id=758339415]
+
+[node name="Sprite2D" type="Sprite2D" parent="." unique_id=2101263525]
+position = Vector2(578, 360)
+scale = Vector2(5, 5)
+texture = SubResource("GradientTexture2D_vcx74")
 
 [node name="CanvasLayer" type="CanvasLayer" parent="." unique_id=1123209779]
 
@@ -23,3 +36,5 @@ anchor_right = 1.0
 anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
+mouse_filter = 2
+metadata/_edit_lock_ = true

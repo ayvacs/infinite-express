@@ -17,8 +17,10 @@ uniform float shadow_threshold    : hint_range(0.0, 1.0) = 0.35;
 uniform float highlight_threshold : hint_range(0.0, 1.0) = 0.65;
 
 // Control the look of the crosshatching.
-uniform float hatch_size      : hint_range(2.0, 30.0) = 8.0;
-uniform float hatch_thickness : hint_range(0.5, 5.0) = 1.5;
+uniform float hatch_size        : hint_range(2.0, 30.0) = 8.0;
+uniform float hatch_thickness_1 : hint_range(0.5, 5.0)  = 1.0;
+uniform float hatch_thickness_2 : hint_range(0.5, 5.0)  = 2.0;
+uniform float hatch_thickness_3 : hint_range(0.5, 5.0)  = 3.0;
 
 // Captures everything rendered behind this ColorRect
 uniform sampler2D screen_texture : hint_screen_texture, filter_nearest;
@@ -44,8 +46,18 @@ void fragment()
     float line_1 = mod(FRAGCOORD.x + FRAGCOORD.y, hatch_size);
     float line_2 = mod(FRAGCOORD.x - FRAGCOORD.y, hatch_size);
     
+    // Pick the hatch thickness based on which of the levels
+    // the pixel's brightness falls into
+    // (darkest midtone means thickest hatch)
+    float midtone_step = (highlight_threshold - shadow_threshold) / 3.0;//number of levels
+    float thickness = hatch_thickness_1;
+    if (brightness < shadow_threshold + midtone_step)
+        thickness = hatch_thickness_3;
+    else if (brightness < shadow_threshold + 2.0 * midtone_step)
+        thickness = hatch_thickness_2;
+    
     // Check if the current pixel falls on either diagonal line
-    bool is_hatch = (line_1 < hatch_thickness) || (line_2 < hatch_thickness);
+    bool is_hatch = (line_1 < thickness) || (line_2 < thickness);
     
     // Assign the final colour of the pixel
     // according to the brightness and hatching:
