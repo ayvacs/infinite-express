@@ -3,6 +3,7 @@
 [ext_resource type="FontFile" uid="uid://c3vmewmweyrnr" path="res://assets/SyneMono-Regular.ttf" id="1_bhwwd"]
 [ext_resource type="Script" uid="uid://b5dis8okrqa63" path="res://scripts/float_text.gd" id="2_pdbwf"]
 [ext_resource type="StyleBox" uid="uid://b428t0e1ruqny" path="res://shaders/new_style_box_flat.tres" id="3_u1jpj"]
+[ext_resource type="Script" uid="uid://cff41eucls8hh" path="res://scripts/leave_button.gd" id="4_pdbwf"]
 [ext_resource type="Shader" uid="uid://bj7pne44ar30i" path="res://shaders/invert_colour.gdshader" id="4_uh34q"]
 [ext_resource type="Texture2D" uid="uid://x4deln3juyw3" path="res://assets/train1.png" id="5_ph1f2"]
 [ext_resource type="Script" uid="uid://cuaqqvjvx81de" path="res://scripts/float_sprite.gd" id="6_odt01"]
@@ -21,7 +22,6 @@ corner_radius_bottom_right = 12
 corner_radius_bottom_left = 12
 corner_detail = 2
 shadow_color = Color(18.892157, 18.892157, 18.892157, 1)
-shadow_size = 6
 
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_ik71a"]
 content_margin_left = 24.0
@@ -37,6 +37,20 @@ corner_radius_bottom_left = 12
 corner_detail = 2
 shadow_color = Color(18.892157, 18.892157, 18.892157, 1)
 shadow_size = 6
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_u1jpj"]
+content_margin_left = 24.0
+content_margin_top = 12.0
+content_margin_right = 24.0
+content_margin_bottom = 12.0
+bg_color = Color(0, 0, 0, 1)
+border_color = Color(1, 1, 1, 1)
+corner_radius_top_left = 12
+corner_radius_top_right = 12
+corner_radius_bottom_right = 12
+corner_radius_bottom_left = 12
+corner_detail = 2
+shadow_color = Color(18.892157, 18.892157, 18.892157, 1)
 
 [sub_resource type="ShaderMaterial" id="ShaderMaterial_ea1x0"]
 shader = ExtResource("4_uh34q")
@@ -108,7 +122,7 @@ tab_size = 1
 vertical_alignment = 3
 script = ExtResource("2_pdbwf")
 
-[node name="Button" type="Button" parent="MenuContainer" unique_id=704311173]
+[node name="Start" type="Button" parent="MenuContainer" unique_id=704311173]
 offset_left = 33.0
 offset_top = 344.0
 offset_right = 134.0
@@ -121,6 +135,19 @@ theme_override_styles/normal = ExtResource("3_u1jpj")
 theme_override_styles/pressed = SubResource("StyleBoxFlat_mcbma")
 theme_override_styles/hover = SubResource("StyleBoxFlat_ik71a")
 text = "PLAY"
+
+[node name="Leave" type="Button" parent="MenuContainer" unique_id=1386409594]
+offset_left = 139.0
+offset_top = 343.0
+offset_right = 240.0
+offset_bottom = 397.0
+scale = Vector2(0.9, 1)
+theme_override_colors/font_pressed_color = Color(0, 0, 0, 1)
+theme_override_fonts/font = ExtResource("1_bhwwd")
+theme_override_font_sizes/font_size = 18
+theme_override_styles/normal = SubResource("StyleBoxFlat_u1jpj")
+text = "quit"
+script = ExtResource("4_pdbwf")
 
 [node name="TrainButt" type="StaticBody2D" parent="." unique_id=121489233]
 
@@ -178,3 +205,5 @@ grow_horizontal = 2
 grow_vertical = 2
 mouse_filter = 2
 metadata/_edit_lock_ = true
+
+[connection signal="button_down" from="MenuContainer/Leave" to="MenuContainer/Leave" method="_on_button_down"]
