@@ -1,19 +1,15 @@
 shader_type canvas_item;
+// This is a shader that inverts the colour
+// of any image its applied to.
 
-void vertex() {
-	// Called for every vertex the material is visible on.
-}
 
-void fragment() {
+// Fragment means run this function
+// on each pixel.
+void fragment()
+{
+    // Invert the colour of each px by applying 1-COLOUR
     vec4 tex_colour = texture(TEXTURE, UV);
     COLOR = vec4(
         1.0 - tex_colour.rgb,
-        tex_colour.a // keep transparency
-    );
-	// Called for every pixel the material is visible on.
+        tex_colour.a); // keep transparency
 }
-
-//void light() {
-//	// Called for every pixel for every light affecting the CanvasItem.
-//	// Uncomment to replace the default light processing function with this one.
-//}

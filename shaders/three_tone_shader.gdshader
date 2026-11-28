@@ -7,10 +7,11 @@ shader_type canvas_item;
 // because godot renders things from top to bottom.
 
 
+
 // Colour pickers
-uniform vec4 light_colour  : source_color = vec4(0.95, 0.92, 0.85, 1.0);
-uniform vec4 median_colour : source_color = vec4(0.45, 0.42, 0.48, 1.0);
-uniform vec4 dark_colour   : source_color = vec4(0.12, 0.10, 0.14, 1.0);
+uniform vec4 light_colour  : source_color = vec4(0.92, 0.92, 0.92, 1.0);
+uniform vec4 median_colour : source_color = vec4(0.45, 0.45, 0.45, 1.0);
+uniform vec4 dark_colour   : source_color = vec4(0.12, 0.12, 0.12, 1.0);
 
 // Control where the shadows start and end
 uniform float shadow_threshold    : hint_range(0.0, 1.0) = 0.35;
@@ -27,6 +28,41 @@ uniform sampler2D screen_texture : hint_screen_texture, filter_nearest;
 
 
 
+// Pick the hatch thickness based on which of the levels
+// the pixel's brightness falls into
+// (darkest midtone means thickest hatch).
+float get_hatch_thickness(float brightness)
+{
+    float midtone_step = (highlight_threshold - shadow_threshold)
+                            / 3.0;//number of levels
+
+    float thickness = hatch_thickness_1;
+    if (brightness < (shadow_threshold + midtone_step))
+        thickness = hatch_thickness_3;
+    else if (brightness < (shadow_threshold + 2.0 * midtone_step))
+        thickness = hatch_thickness_2;
+
+    return thickness;
+}
+
+
+
+// Assign the final colour of the pixel
+// according to the brightness and hatching.
+vec4 get_colour(float brightness, bool lies_on_hatch_line)
+{
+    if (brightness < shadow_threshold)
+        return dark_colour;
+    else if (brightness > highlight_threshold)
+        return light_colour;
+    else if (lies_on_hatch_line)
+        return median_colour;
+    else
+        return light_colour;
+}
+
+
+
 // Fragment is a function that runs for each pixel ("fragment")
 // to calculatre its final colour.
 void fragment()
@@ -35,38 +71,23 @@ void fragment()
     // adding any effects.
     vec4 original_colour = texture(screen_texture, SCREEN_UV);
     
-    // Calc brightness w/ Rec 601 Luma
+    // Calc brightness w/ Rec 601 Luma magic numbers
     // Human eyes are much more sensitive to green light than blue light,
-    // so green gets 58.7% of the weight, red gets 29.9%, and blue gets only 11.4%.
+    // so green gets more weight.
     // https://en.wikipedia.org/wiki/Rec._601
-    float brightness = dot(original_colour.rgb, vec3(0.299, 0.587, 0.114));
+    float brightness = dot(original_colour.rgb,
+            vec3(0.299, 0.587, 0.114));
     
     // Crosshatching by making diagonal lines with
     // the pixel coordinates.
     float line_1 = mod(FRAGCOORD.x + FRAGCOORD.y, hatch_size);
     float line_2 = mod(FRAGCOORD.x - FRAGCOORD.y, hatch_size);
-    
-    // Pick the hatch thickness based on which of the levels
-    // the pixel's brightness falls into
-    // (darkest midtone means thickest hatch)
-    float midtone_step = (highlight_threshold - shadow_threshold) / 3.0;//number of levels
-    float thickness = hatch_thickness_1;
-    if (brightness < shadow_threshold + midtone_step)
-        thickness = hatch_thickness_3;
-    else if (brightness < shadow_threshold + 2.0 * midtone_step)
-        thickness = hatch_thickness_2;
+    float thickness = get_hatch_thickness(brightness);
     
     // Check if the current pixel falls on either diagonal line
-    bool is_hatch = (line_1 < thickness) || (line_2 < thickness);
+    bool lies_on_hatch_line = (line_1 < thickness)
+                           || (line_2 < thickness);
     
-    // Assign the final colour of the pixel
-    // according to the brightness and hatching:
-    if (brightness < shadow_threshold)
-        COLOR = dark_colour;
-    else if (brightness > highlight_threshold)
-        COLOR = light_colour;
-    else if (is_hatch)
-        COLOR = median_colour;
-    else
-        COLOR = light_colour;
+    // Apply the colour
+    COLOR = get_colour(brightness, lies_on_hatch_line);
 }
