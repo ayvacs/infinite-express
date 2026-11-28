@@ -1,17 +1,23 @@
 shader_type canvas_item;
-// CONFIG
+// This is a shader that turns everything in the game world
+// into three colours:
+// a light colour, a dark colour,
+// and a median colour that has crosshatching.
+// This has to be at the bottom of the scene
+// because godot renders things from top to bottom.
+
 
 // Colour pickers
-uniform vec4 light_colour : source_color = vec4(0.95, 0.92, 0.85, 1.0);
+uniform vec4 light_colour  : source_color = vec4(0.95, 0.92, 0.85, 1.0);
 uniform vec4 median_colour : source_color = vec4(0.45, 0.42, 0.48, 1.0);
-uniform vec4 dark_colour : source_color = vec4(0.12, 0.10, 0.14, 1.0);
+uniform vec4 dark_colour   : source_color = vec4(0.12, 0.10, 0.14, 1.0);
 
-// Control where shadows start and end
-uniform float shadow_threshold : hint_range(0.0, 1.0) = 0.35;
+// Control where the shadows start and end
+uniform float shadow_threshold    : hint_range(0.0, 1.0) = 0.35;
 uniform float highlight_threshold : hint_range(0.0, 1.0) = 0.65;
 
-// Sliders to control the look of the crosshatching.
-uniform float hatch_size : hint_range(2.0, 30.0) = 8.0;
+// Control the look of the crosshatching.
+uniform float hatch_size      : hint_range(2.0, 30.0) = 8.0;
 uniform float hatch_thickness : hint_range(0.5, 5.0) = 1.5;
 
 // Captures everything rendered behind this ColorRect
@@ -41,18 +47,14 @@ void fragment()
     // Check if the current pixel falls on either diagonal line
     bool is_hatch = (line_1 < hatch_thickness) || (line_2 < hatch_thickness);
     
-    // Assign the final colour of the pixel:
-    // Dark tone.
+    // Assign the final colour of the pixel
+    // according to the brightness and hatching:
     if (brightness < shadow_threshold)
         COLOR = dark_colour;
-    // Light tone.
     else if (brightness > highlight_threshold)
         COLOR = light_colour;
-    // Crosshatching.
     else if (is_hatch)
         COLOR = median_colour;
-    // Fallback
-    else {
+    else
         COLOR = light_colour;
-    }
 }
