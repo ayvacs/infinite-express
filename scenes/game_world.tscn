@@ -97,6 +97,7 @@ offset = Vector2(24, 0)
 transform = Transform2D(1, 0, 0, 1, 24, 0)
 
 [node name="GameName" type="RichTextLabel" parent="MenuContainer" unique_id=1761372651]
+z_index = 4096
 offset_left = -1.0
 offset_top = 48.0
 offset_right = 299.0
@@ -117,6 +118,7 @@ vertical_alignment = 3
 script = ExtResource("2_pdbwf")
 
 [node name="Start" type="Button" parent="MenuContainer" unique_id=704311173]
+z_index = 4096
 offset_left = 33.0
 offset_top = 344.0
 offset_right = 134.0
@@ -132,6 +134,7 @@ text = "PLAY"
 script = ExtResource("4_ph1f2")
 
 [node name="Leave" type="Button" parent="MenuContainer" unique_id=1386409594]
+z_index = 4096
 offset_left = 139.0
 offset_top = 343.0
 offset_right = 240.0
@@ -147,6 +150,7 @@ script = ExtResource("4_pdbwf")
 [node name="TrainButt" type="StaticBody2D" parent="." unique_id=121489233]
 
 [node name="Train1" type="Sprite2D" parent="TrainButt" unique_id=548384170]
+z_index = 5
 material = SubResource("ShaderMaterial_ea1x0")
 position = Vector2(1378.5936, 275.53122)
 scale = Vector2(0.612552, 0.61255205)
@@ -177,14 +181,15 @@ scale_amount_curve = SubResource("Curve_smoke_scale")
 color_ramp = SubResource("Gradient_smoke_color")
 
 [node name="MountainBG" type="StaticBody2D" parent="." unique_id=1896380893]
-metadata/_edit_lock_ = true
+position = Vector2(-8, 83.00001)
+scale = Vector2(0.6976774, 0.6976774)
 
 [node name="Sprite2D" type="Sprite2D" parent="MountainBG" unique_id=212792555]
-modulate = Color(1, 1, 1, 0.25882354)
+modulate = Color(1, 1, 1, 0.7372549)
+self_modulate = Color(1, 1, 1, 0.7529412)
 position = Vector2(1180, 625.00006)
 scale = Vector2(1.3116063, 1.3116064)
 texture = ExtResource("11_ph1f2")
-metadata/_edit_lock_ = true
 
 [node name="ShaderContainer" type="CanvasLayer" parent="." unique_id=1123209779]
 
