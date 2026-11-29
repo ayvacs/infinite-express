@@ -4,6 +4,7 @@
 [ext_resource type="Script" uid="uid://b5dis8okrqa63" path="res://scripts/float_text.gd" id="2_pdbwf"]
 [ext_resource type="StyleBox" uid="uid://b428t0e1ruqny" path="res://shaders/new_style_box_flat.tres" id="3_u1jpj"]
 [ext_resource type="Script" uid="uid://cff41eucls8hh" path="res://scripts/leave_button.gd" id="4_pdbwf"]
+[ext_resource type="Script" uid="uid://iyf42r4qp41d" path="res://scripts/start_button.gd" id="4_ph1f2"]
 [ext_resource type="Shader" uid="uid://bj7pne44ar30i" path="res://shaders/invert_colour.gdshader" id="4_uh34q"]
 [ext_resource type="Texture2D" uid="uid://x4deln3juyw3" path="res://assets/train1.png" id="5_ph1f2"]
 [ext_resource type="Script" uid="uid://cuaqqvjvx81de" path="res://scripts/float_sprite.gd" id="6_odt01"]
@@ -136,6 +137,7 @@ theme_override_styles/normal = ExtResource("3_u1jpj")
 theme_override_styles/pressed = SubResource("StyleBoxFlat_mcbma")
 theme_override_styles/hover = SubResource("StyleBoxFlat_ik71a")
 text = "PLAY"
+script = ExtResource("4_ph1f2")
 
 [node name="Leave" type="Button" parent="MenuContainer" unique_id=1386409594]
 offset_left = 139.0

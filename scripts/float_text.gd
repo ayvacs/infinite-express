@@ -8,12 +8,15 @@ var tilt_speed: float = .75; # deg
 var start_y: float;
 var time_passed: float = 0.0;
 
+var offset: float = randf_range(0.0, 10.0);
+
 
 
 
 # Called when the node enters the scene tree for the first time.
 func _ready() -> void:
     start_y = position.y;
+    time_passed += offset;
     pivot_offset = size / 2.0 # center pivot point
 
 
