@@ -1,6 +1,8 @@
-![Infinite Express](https://raw.githubusercontent.com/ayvacs/infinite-express/refs/heads/main/branding/gh-banner.png)
-
-<br>
+<div align="center">
+    <img alt="Infinite Express banner"
+         src="branding/gh-banner.png"
+         width="100%" />
+</div>
 
 An infinitely long, increasingly difficult, train robbery game made for the [2026 3x3x3 Game Jam](https://itch.io/jam/3x3x3-jam). Fight your way car-by-car using `WASD` and `IJKL` before the passengers strike!
 
@@ -11,6 +13,12 @@ A game jam is a time-limited event where the participants make and publish a pla
 * Rule of Threes
 
 The game is written in the **Godot 4** engine. This is my first Godot project and my first game jam ever, and I had a lot of fun learning the engine's programming language, [GDScript](https://docs.godotengine.org/en/stable/tutorials/scripting/gdscript/gdscript_basics.html)!
+
+<div align="center">
+    <img alt="Image showcasing the player (left) and three enemies (right) who each have a button indicator over their head showing you which button to press to defeat them."
+         src="branding/gh-enemies.jpg"
+         width="70%" />
+</div>
 
 # Technical highlights
 
@@ -35,10 +43,16 @@ The game is written in the **Godot 4** engine. This is my first Godot project an
     * Some harder enemies change the key you need to press to attack them at random, making them more difficult to beat and requiring constant attention.
     * The pressure escalates if you slip up, with time penalties for pressing the wrong key.
 
+<div align="center">
+    <img alt="Image showcasing the game's custom shading engine, with a train in front of a mountain backdrop."
+         src="branding/gh-shader.jpg"
+         width="90%" />
+</div>
+
 # Attributions
 
 | Description | Link |
 | - | - |
 | Mountain background | Taken by Michael Gäbler and licensed under [Creative Commons Attribution 3.0 Unported](https://commons.wikimedia.org/wiki/File:Willow_Flats_area_and_Teton_Range_in_Grand_Teton_National_Park.jpg) |
 | Font | Syne Mono by Bonjour Monde, Lucas Descroix and licensed under the [Open Font License](https://fonts.google.com/specimen/Syne+Mono/about) |
-| Music | Pixel Mist by NoahBroah is [free to use ](https://pixabay.com/music/ambient-pixel-mist-473049/). |
+| Music | Pixel Mist by NoahBroah is [free to use](https://pixabay.com/music/ambient-pixel-mist-473049/). |

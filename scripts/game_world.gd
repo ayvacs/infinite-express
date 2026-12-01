@@ -68,10 +68,14 @@ func _process(delta: float) -> void:
 
 
 func _unhandled_key_input(event: InputEvent) -> void:
-	if not _game_started or _is_transitioning or _is_dead or _current_room == null:
-		return
 	if event is InputEventKey and event.pressed and not event.echo:
 		var key_event := event as InputEventKey
+		if not _game_started and key_event.keycode == KEY_5 and key_event.is_command_or_control_pressed():
+			menu_container.visible = not menu_container.visible
+			get_viewport().set_input_as_handled()
+			return
+		if not _game_started or _is_transitioning or _is_dead or _current_room == null:
+			return
 		if KEY_MAP.has(key_event.keycode):
 			_current_room.handle_key_press(KEY_MAP[key_event.keycode])
 			get_viewport().set_input_as_handled()
