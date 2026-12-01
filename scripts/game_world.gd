@@ -2,6 +2,8 @@ extends Node2D
 
 const TRAIN_ROOM_SCENE: PackedScene = preload("res://scenes/train_room.tscn")
 const ROOM_CENTER := Vector2(320.0, 275.0)
+const TRACK_Y: float = 405.0
+const TIE_SPACING: float = 40.0
 
 var current_room_number: int = 0
 var _prev_room: TrainRoom = null
@@ -9,6 +11,13 @@ var _current_room: TrainRoom = null
 var _next_room: TrainRoom = null
 var _is_transitioning: bool = false
 var _game_started: bool = false
+var _world_speed_mult: float = 1.0
+
+var _mountain_a: Sprite2D
+var _mountain_b: Sprite2D
+var _mountain_width: float = 0.0
+var _ties: Array[Polygon2D] = []
+var _streaks: Array[Polygon2D] = []
 
 @onready var menu_container: CanvasLayer = $MenuContainer
 @onready var game_name: Control = $MenuContainer/GameName
@@ -16,6 +25,7 @@ var _game_started: bool = false
 @onready var leave_button: Button = $MenuContainer/Leave
 @onready var train_butt: StaticBody2D = $TrainButt
 @onready var train_sprite: Sprite2D = $TrainButt/Train1
+@onready var mountain_bg: StaticBody2D = $MountainBG
 @onready var rooms_container: Node2D = $RoomsContainer
 @onready var game_hud: CanvasLayer = $GameHUD
 @onready var room_label: Label = $GameHUD/RoomLabel
@@ -25,6 +35,18 @@ var _game_started: bool = false
 func _ready() -> void:
 	game_hud.visible = false
 	next_room_button.disabled = true
+	next_room_button.pivot_offset = next_room_button.size * 0.5
+	room_label.pivot_offset = room_label.size * 0.5
+
+	_setup_mountain_parallax()
+	_setup_rail_track()
+	_setup_speed_streaks()
+
+
+func _process(delta: float) -> void:
+	_update_mountain_parallax(delta)
+	_update_rail_track(delta)
+	_update_speed_streaks(delta)
 
 
 func start_game() -> void:
@@ -46,6 +68,10 @@ func start_game() -> void:
 	current_room_number = 1
 	_current_room = _spawn_room(1, ROOM_CENTER.x - delta_x)
 	_next_room = _spawn_room(2, ROOM_CENTER.x + TrainRoom.ROOM_SPACING - delta_x)
+	_next_room.set_player_visible(false)
+
+	# Surge world speed as the train pulls into view
+	_surge_world_speed(2.4, 1.5)
 
 	# fade menu out while the locomotive pulls Room 1 & 2 into view
 	var tween := create_tween().set_parallel(true)
@@ -60,6 +86,7 @@ func start_game() -> void:
 	await tween.finished
 
 	menu_container.visible = false
+	_current_room.play_enter_anim()
 
 	room_label.text = "ROOM %d" % current_room_number
 	game_hud.visible = true
@@ -85,8 +112,17 @@ func next_room() -> void:
 	var old_current := _current_room
 	var old_next := _next_room
 
+	# Player runs across the current room into the doorway of the next room
+	await old_current.play_run_out()
+	old_current.set_player_visible(false)
+
 	current_room_number += 1
 	var new_next := _spawn_room(current_room_number + 1, ROOM_CENTER.x + TrainRoom.ROOM_SPACING * 2.0)
+	new_next.set_player_visible(false)
+
+	# Hand off the running player seamlessly into the next room as the cars slide left
+	old_next.play_run_in()
+	_surge_world_speed(2.0, 0.65)
 
 	var tween := create_tween().set_parallel(true)
 	if is_instance_valid(departing_prev):
@@ -109,9 +145,126 @@ func next_room() -> void:
 	_current_room = old_next
 	_next_room = new_next
 
-	room_label.text = "ROOM %d" % current_room_number
+	_current_room.play_enter_anim()
+	_punch_room_label()
+
 	next_room_button.disabled = false
 	_is_transitioning = false
+
+
+func _surge_world_speed(peak: float, duration: float) -> void:
+	var tween := create_tween()
+	tween.tween_property(self, "_world_speed_mult", peak, duration * 0.4).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+	tween.tween_property(self, "_world_speed_mult", 1.0, duration * 0.6).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+
+
+func _punch_room_label() -> void:
+	room_label.text = "ROOM %d" % current_room_number
+	room_label.scale = Vector2(1.22, 1.22)
+	var tween := create_tween()
+	tween.tween_property(room_label, "scale", Vector2.ONE, 0.22).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+
+
+func _setup_mountain_parallax() -> void:
+	_mountain_a = mountain_bg.get_node("Sprite2D") as Sprite2D
+	if _mountain_a == null or _mountain_a.texture == null:
+		return
+	_mountain_width = _mountain_a.texture.get_width() * _mountain_a.scale.x
+	_mountain_b = _mountain_a.duplicate() as Sprite2D
+	_mountain_b.flip_h = true
+	_mountain_b.position.x = _mountain_a.position.x - _mountain_width
+	mountain_bg.add_child(_mountain_b)
+
+
+func _update_mountain_parallax(delta: float) -> void:
+	if _mountain_a == null or _mountain_b == null:
+		return
+	var shift := 28.0 * _world_speed_mult * delta
+	_mountain_a.position.x += shift
+	_mountain_b.position.x += shift
+
+	if _mountain_a.position.x - _mountain_width * 0.5 > 1200.0:
+		_mountain_a.position.x = _mountain_b.position.x - _mountain_width
+	if _mountain_b.position.x - _mountain_width * 0.5 > 1200.0:
+		_mountain_b.position.x = _mountain_a.position.x - _mountain_width
+
+
+func _setup_rail_track() -> void:
+	var track := Node2D.new()
+	track.name = "RailTrack"
+	track.z_index = 2
+
+	# Continuous steel rail
+	var rail := Polygon2D.new()
+	rail.polygon = PackedVector2Array([
+		Vector2(0, TRACK_Y),
+		Vector2(640, TRACK_Y),
+		Vector2(640, TRACK_Y + 4),
+		Vector2(0, TRACK_Y + 4),
+	])
+	rail.color = Color(0.12, 0.12, 0.12, 1.0)
+	track.add_child(rail)
+
+	# Scrolling railroad ties
+	var count := int(ceil(680.0 / TIE_SPACING)) + 1
+	for i in range(count):
+		var tie := Polygon2D.new()
+		tie.polygon = PackedVector2Array([
+			Vector2(-6, TRACK_Y + 4),
+			Vector2(6, TRACK_Y + 4),
+			Vector2(8, TRACK_Y + 11),
+			Vector2(-8, TRACK_Y + 11),
+		])
+		tie.position.x = -20.0 + float(i) * TIE_SPACING
+		tie.color = Color(0.22, 0.22, 0.22, 1.0)
+		track.add_child(tie)
+		_ties.append(tie)
+
+	add_child(track)
+
+
+func _update_rail_track(delta: float) -> void:
+	var shift := 280.0 * _world_speed_mult * delta
+	var wrap_span := float(_ties.size()) * TIE_SPACING
+	for tie in _ties:
+		tie.position.x += shift
+		if tie.position.x > 660.0:
+			tie.position.x -= wrap_span
+
+
+func _setup_speed_streaks() -> void:
+	var streaks := Node2D.new()
+	streaks.name = "SpeedStreaks"
+	streaks.z_index = 1
+
+	var configs := [
+		Vector3(80.0, 120.0, 60.0),
+		Vector3(340.0, 95.0, 90.0),
+		Vector3(540.0, 435.0, 75.0),
+		Vector3(190.0, 452.0, 50.0),
+	]
+	for cfg in configs:
+		var streak := Polygon2D.new()
+		streak.polygon = PackedVector2Array([
+			Vector2(0, 0),
+			Vector2(cfg.z, 0),
+			Vector2(cfg.z, 2),
+			Vector2(0, 2),
+		])
+		streak.position = Vector2(cfg.x, cfg.y)
+		streak.color = Color(0.75, 0.75, 0.75, 0.45)
+		streaks.add_child(streak)
+		_streaks.append(streak)
+
+	add_child(streaks)
+
+
+func _update_speed_streaks(delta: float) -> void:
+	var shift := 420.0 * _world_speed_mult * delta
+	for streak in _streaks:
+		streak.position.x += shift
+		if streak.position.x > 680.0:
+			streak.position.x = -120.0
 
 
 func _spawn_room(room_num: int, x_pos: float) -> TrainRoom:

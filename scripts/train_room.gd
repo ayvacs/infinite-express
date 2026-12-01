@@ -8,10 +8,18 @@ const FLOOR_Y: float = 72.0
 var room_number: int = 1
 
 var _time: float = 0.0
-var _player_node: Node2D
-var _enemy_nodes: Array[Node2D] = []
-var _wheel_nodes: Array[Node2D] = []
 var _base_y: float = 0.0
+var _player_node: Node2D
+var _player_head: Node2D
+var _player_visor: Polygon2D
+var _player_scarf: Polygon2D
+var _enemy_nodes: Array[Node2D] = []
+var _enemy_heads: Array[Node2D] = []
+var _enemy_eyes: Array[Polygon2D] = []
+var _wheel_nodes: Array[Node2D] = []
+var _blink_timer: float = 2.4
+var _enemy_blink_timers: Array[float] = [1.2, 2.5, 3.1]
+var _is_running: bool = false
 
 
 func setup(number: int) -> void:
@@ -29,24 +37,133 @@ func _process(delta: float) -> void:
 	_time += delta
 
 	# suspension bobbing
-	position.y = _base_y + sin(_time * 4.5 + float(room_number)) * 1.5
+	var rail_phase := _time * 5.2 + float(room_number) * 0.9
+	var clack := pow(maxf(0.0, sin(rail_phase)), 6.0) * 2.2
+	position.y = _base_y + sin(rail_phase * 0.5) * 1.2 - clack
+	rotation_degrees = sin(rail_phase * 0.35) * 0.35
 
 	# wheel rotation
 	for wheel in _wheel_nodes:
-		wheel.rotation += delta * 10.0
+		wheel.rotation -= delta * 14.0
 
-	# player idle animation
-	if is_instance_valid(_player_node):
-		_player_node.position.y = FLOOR_Y + sin(_time * 3.0) * 2.0
-		_player_node.scale.y = 1.0 + sin(_time * 3.0) * 0.025
+	# Player idle or running stride
+	if is_instance_valid(_player_node) and _player_node.visible:
+		if _is_running:
+			var stride := absf(sin(_time * 22.0))
+			_player_node.position.y = FLOOR_Y - stride * 7.0
+			_player_node.rotation_degrees = 11.0
+			_player_node.scale = Vector2(1.04, 0.96 + stride * 0.06)
+			_player_head.position.y = stride * 1.5
+		else:
+			var breath := sin(_time * 3.1)
+			_player_node.position.y = FLOOR_Y
+			_player_node.rotation_degrees = 0.0
+			_player_node.scale = Vector2(1.0 - breath * 0.02, 1.0 + breath * 0.03)
+			_player_head.position.y = breath * 1.4
+		_animate_scarf()
+		_update_player_blink(delta)
 
-	# enemy idle animations (phase-offset)
 	for i in range(_enemy_nodes.size()):
 		var enemy := _enemy_nodes[i]
-		if is_instance_valid(enemy):
-			var phase := float(i) * 1.4 + float(room_number) * 0.7
-			enemy.position.y = FLOOR_Y + sin(_time * 3.2 + phase) * 2.0
-			enemy.scale.y = 1.0 + cos(_time * 3.2 + phase) * 0.03
+		if not is_instance_valid(enemy):
+			continue
+		var phase := float(i) * 1.5 + float(room_number) * 0.7
+		var sway := sin(_time * 2.8 + phase)
+		var pulse := cos(_time * 3.4 + phase)
+		enemy.scale = Vector2(1.0 - pulse * 0.025, 1.0 + pulse * 0.035)
+		enemy.rotation_degrees = sway * 1.8
+		_enemy_heads[i].position.y = pulse * 1.5
+		_update_enemy_blink(i, delta)
+
+
+func set_player_visible(is_visible: bool) -> void:
+	if is_instance_valid(_player_node):
+		_player_node.visible = is_visible
+
+
+func play_run_out() -> void:
+	if not is_instance_valid(_player_node):
+		return
+	_is_running = true
+	var tween := create_tween()
+	tween.tween_property(_player_node, "position:x", 238.0, 0.38).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+	await tween.finished
+
+
+func play_run_in() -> void:
+	if not is_instance_valid(_player_node):
+		return
+	_player_node.visible = true
+	_player_node.position.x = -238.0
+	_is_running = true
+	var tween := create_tween()
+	tween.tween_property(_player_node, "position:x", -115.0, 0.45).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+	await tween.finished
+	_is_running = false
+	_player_node.position.y = FLOOR_Y
+	_player_node.rotation_degrees = 0.0
+
+
+func play_enter_anim() -> void:
+	for i in range(_enemy_nodes.size()):
+		var enemy := _enemy_nodes[i]
+		if not is_instance_valid(enemy):
+			continue
+		var delay := float(i) * 0.06
+		var tween := create_tween()
+		if delay > 0.0:
+			tween.tween_interval(delay)
+		tween.tween_property(enemy, "position:y", FLOOR_Y - 12.0, 0.12).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+		tween.tween_property(enemy, "position:y", FLOOR_Y, 0.16).set_trans(Tween.TRANS_BOUNCE).set_ease(Tween.EASE_OUT)
+
+
+func play_advance_anim() -> void:
+	if not is_instance_valid(_player_node):
+		return
+	var tween := create_tween().set_parallel(true)
+	tween.tween_property(_player_node, "rotation_degrees", 8.0, 0.14).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+	tween.tween_property(_player_node, "position:y", FLOOR_Y - 14.0, 0.16).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+	tween.chain().set_parallel(true)
+	tween.tween_property(_player_node, "rotation_degrees", 0.0, 0.2).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN_OUT)
+	tween.tween_property(_player_node, "position:y", FLOOR_Y, 0.2).set_trans(Tween.TRANS_BOUNCE).set_ease(Tween.EASE_OUT)
+
+
+func _animate_scarf() -> void:
+	if not is_instance_valid(_player_scarf):
+		return
+	var w1 := sin(_time * 9.0) * 3.5
+	var w2 := cos(_time * 11.5) * 4.5
+	_player_scarf.polygon = PackedVector2Array([
+		Vector2(-8, -53),
+		Vector2(-24, -50 + w1),
+		Vector2(-38, -44 + w2),
+		Vector2(-34, -37 + w2),
+		Vector2(-20, -43 + w1),
+		Vector2(-8, -46),
+	])
+
+
+func _update_player_blink(delta: float) -> void:
+	_blink_timer -= delta
+	if _blink_timer <= 0.0:
+		_blink_timer = randf_range(2.2, 4.5)
+		if is_instance_valid(_player_visor):
+			_player_visor.scale.y = 0.2
+			var tween := create_tween()
+			tween.tween_interval(0.08)
+			tween.tween_property(_player_visor, "scale:y", 1.0, 0.06)
+
+
+func _update_enemy_blink(index: int, delta: float) -> void:
+	_enemy_blink_timers[index] -= delta
+	if _enemy_blink_timers[index] <= 0.0:
+		_enemy_blink_timers[index] = randf_range(1.8, 4.2)
+		var eye := _enemy_eyes[index]
+		if is_instance_valid(eye):
+			eye.scale.y = 0.2
+			var tween := create_tween()
+			tween.tween_interval(0.07)
+			tween.tween_property(eye, "scale:y", 1.0, 0.06)
 
 
 func _build_car_visuals() -> void:
@@ -57,6 +174,8 @@ func _build_car_visuals() -> void:
 
 	# Roof cap
 	_add_rect(Vector2(-half_w + 8, -124), Vector2(ROOM_WIDTH - 16, 12), Color(0.25, 0.25, 0.25, 1.0))
+	_add_rect(Vector2(-120, -130), Vector2(36, 7), Color(0.14, 0.14, 0.14, 1.0))
+	_add_rect(Vector2(84, -130), Vector2(36, 7), Color(0.14, 0.14, 0.14, 1.0))
 
 	# Interior back wall
 	_add_rect(Vector2(-half_w + 6, -102), Vector2(ROOM_WIDTH - 12, 174), Color(0.48, 0.48, 0.48, 1.0))
@@ -90,6 +209,12 @@ func _spawn_player() -> void:
 	player.name = "Player"
 	player.position = Vector2(-115.0, FLOOR_Y)
 
+	# Trailing scarf animated in _process
+	var scarf := Polygon2D.new()
+	scarf.color = Color(0.85, 0.85, 0.85, 1.0)
+	player.add_child(scarf)
+	_player_scarf = scarf
+
 	# Body (light-toned cloak/torso)
 	var body := Polygon2D.new()
 	body.polygon = PackedVector2Array([
@@ -113,6 +238,7 @@ func _spawn_player() -> void:
 	player.add_child(vest)
 
 	# Head
+	var head_group := Node2D.new()
 	var head := Polygon2D.new()
 	head.polygon = PackedVector2Array([
 		Vector2(-10, -56),
@@ -121,21 +247,26 @@ func _spawn_player() -> void:
 		Vector2(-10, -76),
 	])
 	head.color = Color(0.95, 0.95, 0.95, 1.0)
-	player.add_child(head)
+	head_group.add_child(head)
 
 	# Eye/visor facing right toward enemies
 	var visor := Polygon2D.new()
+	visor.position = Vector2(5, -66.5)
 	visor.polygon = PackedVector2Array([
-		Vector2(1, -69),
-		Vector2(9, -69),
-		Vector2(9, -64),
-		Vector2(1, -64),
+		Vector2(-4, -2.5),
+		Vector2(4, -2.5),
+		Vector2(4, 2.5),
+		Vector2(-4, 2.5),
 	])
 	visor.color = Color(0.08, 0.08, 0.08, 1.0)
-	player.add_child(visor)
+	head_group.add_child(visor)
 
+	player.add_child(head_group)
 	add_child(player)
+
 	_player_node = player
+	_player_head = head_group
+	_player_visor = visor
 
 
 func _spawn_enemies() -> void:
@@ -146,40 +277,47 @@ func _spawn_enemies() -> void:
 		enemy.position = Vector2(enemy_positions[i], FLOOR_Y)
 
 		# Dark silhouette body
+		var height_offset := float(i % 2) * 5.0
 		var body := Polygon2D.new()
 		body.polygon = PackedVector2Array([
 			Vector2(-15, 0),
 			Vector2(15, 0),
-			Vector2(11, -50),
-			Vector2(-11, -50),
+			Vector2(11, -50 - height_offset),
+			Vector2(-11, -50 - height_offset),
 		])
 		body.color = Color(0.1, 0.1, 0.1, 1.0)
 		enemy.add_child(body)
 
-		# Angular head/hood
+		# Head group
+		var head_group := Node2D.new()
 		var head := Polygon2D.new()
 		head.polygon = PackedVector2Array([
-			Vector2(-10, -52),
-			Vector2(10, -52),
-			Vector2(6, -74),
-			Vector2(-6, -74),
+			Vector2(-10, -52 - height_offset),
+			Vector2(10, -52 - height_offset),
+			Vector2(6, -74 - height_offset),
+			Vector2(-6, -74 - height_offset),
 		])
 		head.color = Color(0.14, 0.14, 0.14, 1.0)
-		enemy.add_child(head)
+		head_group.add_child(head)
 
 		# Bright eye facing left toward player
 		var eye := Polygon2D.new()
+		eye.position = Vector2(-5, -63 - height_offset)
 		eye.polygon = PackedVector2Array([
-			Vector2(-8, -65),
-			Vector2(-2, -65),
-			Vector2(-2, -61),
-			Vector2(-8, -61),
+			Vector2(-3, -2),
+			Vector2(3, -2),
+			Vector2(3, 2),
+			Vector2(-3, 2),
 		])
 		eye.color = Color(0.95, 0.95, 0.95, 1.0)
-		enemy.add_child(eye)
+		head_group.add_child(eye)
 
+		enemy.add_child(head_group)
 		add_child(enemy)
+
 		_enemy_nodes.append(enemy)
+		_enemy_heads.append(head_group)
+		_enemy_eyes.append(eye)
 
 
 func _create_wheel() -> Node2D:
