@@ -32,6 +32,8 @@ var _enemy_keys: Array[String] = []
 var _enemy_remaining: Array[int] = []
 var _enemy_alive: Array[bool] = [true, true, true]
 var _enemy_key_badges: Array[Panel] = []
+var _enemy_badge_base_pos: Array[Vector2] = []
+var _enemy_key_labels: Array[Label] = []
 var _enemy_count_labels: Array[Label] = []
 var _enemy_bars: Array[Polygon2D] = []
 var _enemy_attack_timers: Array[float] = []
@@ -96,6 +98,12 @@ func _process(delta: float) -> void:
 			var progress := clampf(1.0 - (_enemy_attack_timers[i] / _enemy_attack_durations[i]), 0.0, 1.0)
 			if is_instance_valid(_enemy_bars[i]):
 				_enemy_bars[i].scale.x = progress
+				var bar_bg := _enemy_bars[i].get_parent() as Polygon2D
+				if is_instance_valid(bar_bg):
+					if progress >= 0.72:
+						bar_bg.scale.y = 1.0 + absf(sin(_time * 26.0)) * 0.75
+					else:
+						bar_bg.scale.y = 1.0
 			if _enemy_attack_timers[i] <= 0.0:
 				_trigger_enemy_attack(i)
 				break
@@ -153,6 +161,8 @@ func handle_key_press(key_str: String) -> void:
 		return
 
 	_enemy_remaining[target_idx] -= 1
+	if _enemy_remaining[target_idx] > 0:
+		_maybe_shift_enemy_key(target_idx)
 	_play_hit_enemy_feedback(target_idx)
 
 	if _enemy_remaining[target_idx] <= 0:
@@ -245,6 +255,51 @@ func _trigger_enemy_attack(index: int) -> void:
 	player_hit.emit()
 
 
+func _maybe_shift_enemy_key(index: int) -> void:
+	if room_number < 3:
+		return
+	var shift_chance := clampf(0.18 + float(room_number - 3) * 0.06, 0.0, 0.60)
+	if randf() > shift_chance:
+		return
+
+	var used_keys: Array[String] = []
+	for i in range(_enemy_keys.size()):
+		if _enemy_alive[i]:
+			used_keys.append(_enemy_keys[i])
+
+	var candidates: Array[String] = []
+	for key in VALID_KEYS:
+		if not used_keys.has(key):
+			candidates.append(key)
+
+	if candidates.is_empty():
+		return
+
+	var new_key: String = candidates[randi() % candidates.size()]
+	_enemy_keys[index] = new_key
+	_enemy_attack_timers[index] = minf(_enemy_attack_durations[index], _enemy_attack_timers[index] + 0.25)
+	SFX.play_shift()
+	if index < _enemy_key_labels.size() and is_instance_valid(_enemy_key_labels[index]):
+		_enemy_key_labels[index].text = new_key
+	if index < _enemy_key_badges.size() and is_instance_valid(_enemy_key_badges[index]):
+		var badge := _enemy_key_badges[index]
+		var base_pos := _enemy_badge_base_pos[index]
+		badge.modulate = Color(0.15, 0.15, 0.15, 1.0)
+		var b_tween := create_tween()
+		b_tween.tween_property(badge, "modulate", Color(1.0, 1.0, 1.0, 1.0), 0.16)
+
+		var shake_tween := create_tween()
+		for step in [
+			[Vector2(-6, -2), -12.0],
+			[Vector2(6, 2), 12.0],
+			[Vector2(-4, 1), -8.0],
+			[Vector2(4, -1), 6.0],
+			[Vector2.ZERO, 0.0],
+		]:
+			shake_tween.tween_property(badge, "position", base_pos + step[0], 0.032)
+			shake_tween.parallel().tween_property(badge, "rotation_degrees", step[1], 0.032)
+
+
 func _play_wrong_key_feedback() -> void:
 	SFX.play_wrong()
 	if is_instance_valid(_player_node):
@@ -254,9 +309,10 @@ func _play_wrong_key_feedback() -> void:
 		tween.tween_property(_player_node, "position:x", base_x + 6.0, 0.04)
 		tween.tween_property(_player_node, "position:x", base_x, 0.04)
 
+	var penalty := 0.48 + minf(0.27, float(room_number - 1) * 0.03)
 	for i in range(_enemy_attack_timers.size()):
 		if _enemy_alive[i]:
-			_enemy_attack_timers[i] = maxf(0.05, _enemy_attack_timers[i] - 0.35)
+			_enemy_attack_timers[i] = maxf(0.05, _enemy_attack_timers[i] - penalty)
 
 
 func _refresh_enemy_prompts() -> void:
@@ -439,17 +495,29 @@ func _spawn_enemies() -> void:
 	var keys_pool := VALID_KEYS.duplicate()
 	keys_pool.shuffle()
 
-	var max_presses := mini(6, 3 + int(room_number / 2))
-	var base_duration := maxf(3.0, 5.6 - float(room_number - 1) * 0.22)
+	var min_presses := mini(3, 2 + int((room_number - 1) / 4))
+	var max_presses := mini(7, 3 + int(room_number / 2))
+	var base_duration := maxf(2.15, 4.6 - float(room_number - 1) * 0.22)
 	var enemy_positions: Array[float] = [55.0, 115.0, 175.0]
+
+	var rolled_presses: Array[int] = []
+	var total_presses: int = 0
+	for i in range(enemy_positions.size()):
+		var p := randi_range(min_presses, max_presses)
+		rolled_presses.append(p)
+		total_presses += p
+
+	# factor total room key-press load so high-HP rooms don't create unfair spikes
+	var room_load_bonus := float(maxi(0, total_presses - 6)) * 0.22
+
 	for i in range(enemy_positions.size()):
 		var enemy := Node2D.new()
 		enemy.name = "Enemy%d" % (i + 1)
 		enemy.position = Vector2(enemy_positions[i], FLOOR_Y)
 
 		var assigned_key: String = keys_pool[i]
-		var required_presses := randi_range(2, max_presses)
-		var attack_dur := base_duration + float(required_presses - 2) * 0.65 + float(i) * 0.35
+		var required_presses: int = rolled_presses[i]
+		var attack_dur := base_duration + float(required_presses - 2) * 0.30 + room_load_bonus + float(i) * 0.28
 		_enemy_keys.append(assigned_key)
 		_enemy_remaining.append(required_presses)
 		_enemy_attack_durations.append(attack_dur)
@@ -493,20 +561,26 @@ func _spawn_enemies() -> void:
 
 		enemy.add_child(head_group)
 
-		# White circle key badge with shadow (matching button StyleBoxFlat style)
+		# white circle key badge with crisp dark border and shadow
+		# Spaced evenly across the right side of the car so large popups never overlap
+		var badge_room_x := -32.0 + float(i) * 86.0
+		var badge_local_x := badge_room_x - enemy_positions[i]
 		var badge := Panel.new()
 		badge.name = "KeyBadge"
-		badge.size = Vector2(28, 28)
-		badge.position = Vector2(-24, -120 - height_offset)
+		badge.size = Vector2(38, 38)
+		var badge_pos := Vector2(badge_local_x, -130.0)
+		badge.position = badge_pos
 		badge.pivot_offset = badge.size * 0.5
 		badge.mouse_filter = Control.MOUSE_FILTER_IGNORE
 
 		var badge_style := StyleBoxFlat.new()
 		badge_style.bg_color = Color(1.0, 1.0, 1.0, 1.0)
-		badge_style.set_corner_radius_all(14)
-		badge_style.corner_detail = 8
+		badge_style.set_corner_radius_all(19)
+		badge_style.corner_detail = 10
+		badge_style.set_border_width_all(2)
+		badge_style.border_color = Color(0.05, 0.05, 0.05, 1.0)
 		badge_style.shadow_color = Color(0.0, 0.0, 0.0, 0.9)
-		badge_style.shadow_size = 5
+		badge_style.shadow_size = 6
 		badge_style.shadow_offset = Vector2(0, 2)
 		badge.add_theme_stylebox_override("panel", badge_style)
 
@@ -516,8 +590,8 @@ func _spawn_enemies() -> void:
 		key_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		key_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 		key_label.add_theme_font_override("font", SYNE_FONT)
-		key_label.add_theme_font_size_override("font_size", 16)
-		key_label.add_theme_color_override("font_color", Color(0.05, 0.05, 0.05, 1.0))
+		key_label.add_theme_font_size_override("font_size", 22)
+		key_label.add_theme_color_override("font_color", Color(0.03, 0.03, 0.03, 1.0))
 		key_label.text = assigned_key
 		badge.add_child(key_label)
 		enemy.add_child(badge)
@@ -525,15 +599,15 @@ func _spawn_enemies() -> void:
 		# Remaining press count label next to the circle
 		var count_label := Label.new()
 		count_label.name = "CountLabel"
-		count_label.position = Vector2(7, -117 - height_offset)
-		count_label.size = Vector2(28, 22)
+		count_label.position = Vector2(badge_local_x + 41.0, -124.0)
+		count_label.size = Vector2(36, 26)
 		count_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
 		count_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 		count_label.add_theme_font_override("font", SYNE_FONT)
-		count_label.add_theme_font_size_override("font_size", 14)
-		count_label.add_theme_color_override("font_color", Color(0.95, 0.95, 0.95, 1.0))
-		count_label.add_theme_color_override("font_outline_color", Color(0.05, 0.05, 0.05, 1.0))
-		count_label.add_theme_constant_override("outline_size", 6)
+		count_label.add_theme_font_size_override("font_size", 17)
+		count_label.add_theme_color_override("font_color", Color(0.97, 0.97, 0.97, 1.0))
+		count_label.add_theme_color_override("font_outline_color", Color(0.03, 0.03, 0.03, 1.0))
+		count_label.add_theme_constant_override("outline_size", 8)
 		count_label.text = "x%d" % required_presses
 		enemy.add_child(count_label)
 
@@ -565,6 +639,8 @@ func _spawn_enemies() -> void:
 		_enemy_heads.append(head_group)
 		_enemy_eyes.append(eye)
 		_enemy_key_badges.append(badge)
+		_enemy_badge_base_pos.append(badge_pos)
+		_enemy_key_labels.append(key_label)
 		_enemy_count_labels.append(count_label)
 		_enemy_bars.append(bar_fill)
 

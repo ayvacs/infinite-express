@@ -47,6 +47,7 @@ var _streaks: Array[Polygon2D] = []
 
 func _ready() -> void:
 	game_hud.visible = false
+	next_room_button.visible = false
 	next_room_button.disabled = true
 	next_room_button.pivot_offset = next_room_button.size * 0.5
 	room_label.pivot_offset = room_label.size * 0.5
@@ -115,14 +116,6 @@ func start_game() -> void:
 
 	room_label.text = "ROOM %d" % current_room_number
 	game_hud.visible = true
-	next_room_button.disabled = false
-
-	# minimal slide-in for HUD without alpha-blending transparency artifacts
-	var target_btn_y := next_room_button.position.y
-	next_room_button.position.y = target_btn_y + 70.0
-	var hud_tween := create_tween()
-	hud_tween.tween_property(next_room_button, "position:y", target_btn_y, 0.25).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
-	await hud_tween.finished
 
 	_is_transitioning = false
 	_connect_room_signals(_current_room)
@@ -177,7 +170,6 @@ func next_room() -> void:
 	_current_room.play_enter_anim()
 	_punch_room_label()
 
-	next_room_button.disabled = false
 	_is_transitioning = false
 	_connect_room_signals(_current_room)
 	_current_room.start_combat()
@@ -279,9 +271,10 @@ func _on_player_died() -> void:
 
 
 func _surge_world_speed(peak: float, duration: float) -> void:
+	var resting_speed := 1.0 + minf(0.8, float(maxi(0, current_room_number - 1)) * 0.06)
 	var tween := create_tween()
 	tween.tween_property(self, "_world_speed_mult", peak, duration * 0.4).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
-	tween.tween_property(self, "_world_speed_mult", 1.0, duration * 0.6).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+	tween.tween_property(self, "_world_speed_mult", resting_speed, duration * 0.6).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
 
 
 func _punch_room_label() -> void:

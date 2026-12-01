@@ -19,6 +19,7 @@ func _ready() -> void:
 	_streams["hover"] = _gen_hover()
 	_streams["hit"] = _gen_hit()
 	_streams["wrong"] = _gen_wrong()
+	_streams["shift"] = _gen_shift()
 	_streams["defeat"] = _gen_defeat()
 	_streams["clear"] = _gen_clear()
 	_streams["whoosh"] = _gen_whoosh()
@@ -40,6 +41,10 @@ func play_hit() -> void:
 
 func play_wrong() -> void:
 	_play("wrong", -3.0)
+
+
+func play_shift() -> void:
+	_play("shift", -2.5, randf_range(0.96, 1.04))
 
 
 func play_defeat() -> void:
@@ -156,6 +161,21 @@ func _gen_wrong() -> AudioStreamWAV:
 		phase += freq / float(SAMPLE_RATE)
 		var env := 1.0 - pow(t, 2.0)
 		samples[i] = _square(phase, 0.5) * env * 0.28
+	return _make_wav(samples)
+
+
+func _gen_shift() -> AudioStreamWAV:
+	var dur := 0.12
+	var count := int(SAMPLE_RATE * dur)
+	var samples := PackedFloat32Array()
+	samples.resize(count)
+	var phase := 0.0
+	for i in range(count):
+		var t := float(i) / float(count)
+		var freq := 620.0 if t < 0.4 else 980.0
+		phase += freq / float(SAMPLE_RATE)
+		var env := pow(1.0 - t, 1.1)
+		samples[i] = _square(phase, 0.25) * env * 0.28
 	return _make_wav(samples)
 
 
