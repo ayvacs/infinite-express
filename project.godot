@@ -13,7 +13,7 @@ config_version=5
 config/name="Infinite Express"
 run/main_scene="uid://bfvegsq5qswr4"
 config/features=PackedStringArray("4.7", "GL Compatibility")
-config/icon="res://icon.svg"
+config/icon="uid://brp6ef7bl32ud"
 
 [autoload]
 

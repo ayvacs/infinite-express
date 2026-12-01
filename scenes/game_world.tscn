@@ -1,13 +1,27 @@
 [gd_scene format=3 uid="uid://bfvegsq5qswr4"]
 
 [ext_resource type="FontFile" uid="uid://c3vmewmweyrnr" path="res://assets/SyneMono-Regular.ttf" id="1_bhwwd"]
-[ext_resource type="Script" path="res://scripts/float_item.gd" id="2_pdbwf"]
+[ext_resource type="Script" uid="uid://ckchoxqovjthi" path="res://scripts/float_item.gd" id="2_pdbwf"]
 [ext_resource type="StyleBox" uid="uid://b428t0e1ruqny" path="res://shaders/new_style_box_flat.tres" id="3_u1jpj"]
 [ext_resource type="Script" uid="uid://cff41eucls8hh" path="res://scripts/leave_button.gd" id="4_pdbwf"]
 [ext_resource type="Shader" uid="uid://dulh714s4h40d" path="res://shaders/three_tone_shader.gdshader" id="7_6ll7h"]
 [ext_resource type="AudioStream" uid="uid://bwxllgpx8364" path="res://audio/title.mp3" id="9_u1jpj"]
 [ext_resource type="Texture2D" uid="uid://cbxo68g4qyesc" path="res://assets/mountains.jpg" id="11_ph1f2"]
 [ext_resource type="Script" uid="uid://cqiy2q6u304f1" path="res://scripts/game_world.gd" id="12_gw"]
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_u1jpj"]
+content_margin_left = 24.0
+content_margin_top = 12.0
+content_margin_right = 24.0
+content_margin_bottom = 12.0
+bg_color = Color(0, 0, 0, 1)
+border_color = Color(1, 1, 1, 1)
+corner_radius_top_left = 12
+corner_radius_top_right = 12
+corner_radius_bottom_right = 12
+corner_radius_bottom_left = 12
+corner_detail = 2
+shadow_color = Color(18.892157, 18.892157, 18.892157, 1)
 
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_mcbma"]
 content_margin_left = 24.0
@@ -37,20 +51,6 @@ corner_radius_bottom_left = 12
 corner_detail = 2
 shadow_color = Color(18.892157, 18.892157, 18.892157, 1)
 shadow_size = 6
-
-[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_u1jpj"]
-content_margin_left = 24.0
-content_margin_top = 12.0
-content_margin_right = 24.0
-content_margin_bottom = 12.0
-bg_color = Color(0, 0, 0, 1)
-border_color = Color(1, 1, 1, 1)
-corner_radius_top_left = 12
-corner_radius_top_right = 12
-corner_radius_bottom_right = 12
-corner_radius_bottom_left = 12
-corner_detail = 2
-shadow_color = Color(18.892157, 18.892157, 18.892157, 1)
 
 [sub_resource type="ShaderMaterial" id="ShaderMaterial_y32ns"]
 shader = ExtResource("7_6ll7h")
@@ -124,6 +124,21 @@ theme_override_styles/hover = SubResource("StyleBoxFlat_ik71a")
 text = "quit"
 script = ExtResource("4_pdbwf")
 
+[node name="Itch" type="Button" parent="MenuContainer" unique_id=5626853]
+z_index = 4096
+offset_top = 420.0
+offset_right = 135.0
+offset_bottom = 464.0
+scale = Vector2(0.9, 1)
+theme_override_colors/font_pressed_color = Color(0, 0, 0, 1)
+theme_override_fonts/font = ExtResource("1_bhwwd")
+theme_override_font_sizes/font_size = 16
+theme_override_styles/normal = SubResource("StyleBoxFlat_u1jpj")
+theme_override_styles/pressed = SubResource("StyleBoxFlat_mcbma")
+theme_override_styles/hover = SubResource("StyleBoxFlat_ik71a")
+text = "itch.io"
+script = ExtResource("2_pdbwf")
+
 [node name="MountainBG" type="StaticBody2D" parent="." unique_id=1896380893]
 position = Vector2(-8, 83.00001)
 scale = Vector2(0.6976774, 0.6976774)
@@ -186,4 +201,5 @@ metadata/_edit_lock_ = true
 
 [connection signal="pressed" from="MenuContainer/Start" to="." method="start_game"]
 [connection signal="button_down" from="MenuContainer/Leave" to="MenuContainer/Leave" method="_on_button_down"]
+[connection signal="pressed" from="MenuContainer/Itch" to="." method="_on_itch_button_pressed"]
 [connection signal="pressed" from="GameHUD/NextRoomButton" to="." method="_on_next_room_button_pressed"]

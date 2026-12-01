@@ -32,6 +32,7 @@ var _streaks: Array[Polygon2D] = []
 @onready var game_name: Control = $MenuContainer/GameName
 @onready var start_button: Button = $MenuContainer/Start
 @onready var leave_button: Button = $MenuContainer/Leave
+@onready var itch_button: Button = $MenuContainer/Itch
 @onready var mountain_bg: StaticBody2D = $MountainBG
 @onready var rooms_container: Node2D = $RoomsContainer
 @onready var game_hud: CanvasLayer = $GameHUD
@@ -92,6 +93,7 @@ func start_game() -> void:
 
 	start_button.disabled = true
 	leave_button.disabled = true
+	itch_button.disabled = true
 
 	# Bring Room 2 into view behind Room 1 as Room 1 slides to center
 	_next_room = _spawn_room(2, TITLE_CAR_X + TrainRoom.ROOM_SPACING)
@@ -103,6 +105,7 @@ func start_game() -> void:
 	tween.tween_property(game_name, "modulate:a", 0.0, 0.45).set_trans(Tween.TRANS_SINE)
 	tween.tween_property(start_button, "modulate:a", 0.0, 0.45).set_trans(Tween.TRANS_SINE)
 	tween.tween_property(leave_button, "modulate:a", 0.0, 0.45).set_trans(Tween.TRANS_SINE)
+	tween.tween_property(itch_button, "modulate:a", 0.0, 0.45).set_trans(Tween.TRANS_SINE)
 	tween.tween_property(_current_room, "position:x", ROOM_CENTER.x, 1.5).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN_OUT)
 	tween.tween_property(_next_room, "position:x", ROOM_CENTER.x + TrainRoom.ROOM_SPACING, 1.5).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN_OUT)
 
@@ -410,3 +413,9 @@ func _spawn_room(room_num: int, x_pos: float) -> TrainRoom:
 func _on_next_room_button_pressed() -> void:
 	SFX.play_click()
 	next_room()
+
+
+# Opens the page on Itch when the button is pressed
+func _on_itch_button_pressed() -> void:
+	SFX.play_click()
+	OS.shell_open("https://ayvacs.itch.io/infinite-express")
