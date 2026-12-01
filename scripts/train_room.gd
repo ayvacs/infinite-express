@@ -1,3 +1,4 @@
+@tool
 extends Node2D
 class_name TrainRoom
 
@@ -53,6 +54,8 @@ func _ready() -> void:
 
 
 func _process(delta: float) -> void:
+	if Engine.is_editor_hint():
+		return
 	_time += delta
 
 	# suspension bobbing
