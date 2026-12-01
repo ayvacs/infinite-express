@@ -26,6 +26,7 @@ var _wheel_nodes: Array[Node2D] = []
 var _blink_timer: float = 2.4
 var _enemy_blink_timers: Array[float] = [1.2, 2.5, 3.1]
 var _is_running: bool = false
+var _player_y_base: float = FLOOR_Y
 
 var _combat_active: bool = false
 var _enemy_keys: Array[String] = []
@@ -68,7 +69,7 @@ func _process(delta: float) -> void:
 	if is_instance_valid(_player_node) and _player_node.visible:
 		if _is_running:
 			var stride := absf(sin(_time * 22.0))
-			_player_node.position.y = FLOOR_Y - stride * 7.0
+			_player_node.position.y = _player_y_base - stride * 7.0
 			_player_node.rotation_degrees = 11.0
 			_player_node.scale = Vector2(1.04, 0.96 + stride * 0.06)
 			_player_head.position.y = stride * 1.5
@@ -128,11 +129,41 @@ func play_run_in() -> void:
 		return
 	_player_node.visible = true
 	_player_node.position.x = -238.0
+	_player_y_base = FLOOR_Y
 	_is_running = true
 	var tween := create_tween()
 	tween.tween_property(_player_node, "position:x", -115.0, 0.45).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
 	await tween.finished
 	_is_running = false
+	_player_node.position.y = FLOOR_Y
+	_player_node.rotation_degrees = 0.0
+
+
+func play_hop_onto_train() -> void:
+	if not is_instance_valid(_player_node):
+		return
+	_player_node.visible = true
+	_player_node.position = Vector2(-355.0, 126.0)
+	_player_y_base = 126.0
+	_is_running = true
+
+	# Run along the track from the left side of the screen up to the car
+	var run_tween := create_tween()
+	run_tween.tween_property(_player_node, "position:x", -245.0, 0.34).set_trans(Tween.TRANS_LINEAR)
+	await run_tween.finished
+
+	# Hop up onto the train car deck
+	SFX.play_whoosh()
+	var hop_x := create_tween()
+	hop_x.tween_property(_player_node, "position:x", -115.0, 0.34).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+
+	var hop_y := create_tween()
+	hop_y.tween_property(self, "_player_y_base", FLOOR_Y - 28.0, 0.16).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+	hop_y.tween_property(self, "_player_y_base", FLOOR_Y, 0.18).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+	await hop_x.finished
+
+	_is_running = false
+	_player_y_base = FLOOR_Y
 	_player_node.position.y = FLOOR_Y
 	_player_node.rotation_degrees = 0.0
 
@@ -317,13 +348,17 @@ func _play_wrong_key_feedback() -> void:
 
 func _refresh_enemy_prompts() -> void:
 	for i in range(_enemy_nodes.size()):
-		if not is_instance_valid(_enemy_count_labels[i]):
-			continue
-		if not _enemy_alive[i]:
-			_enemy_key_badges[i].visible = false
-			_enemy_count_labels[i].visible = false
-			continue
-		_enemy_count_labels[i].text = "x%d" % _enemy_remaining[i]
+		var show_prompt := _combat_active and _enemy_alive[i]
+		if i < _enemy_key_badges.size() and is_instance_valid(_enemy_key_badges[i]):
+			_enemy_key_badges[i].visible = show_prompt
+		if i < _enemy_count_labels.size() and is_instance_valid(_enemy_count_labels[i]):
+			_enemy_count_labels[i].visible = show_prompt
+			if show_prompt:
+				_enemy_count_labels[i].text = "x%d" % _enemy_remaining[i]
+		if i < _enemy_bars.size() and is_instance_valid(_enemy_bars[i]):
+			var bar_bg := _enemy_bars[i].get_parent()
+			if is_instance_valid(bar_bg):
+				bar_bg.visible = show_prompt
 
 
 func play_enter_anim() -> void:
@@ -391,37 +426,124 @@ func _update_enemy_blink(index: int, delta: float) -> void:
 func _build_car_visuals() -> void:
 	var half_w := ROOM_WIDTH * 0.5
 
-	# Outer shell (dark frame)
-	_add_rect(Vector2(-half_w - 6, -114), Vector2(ROOM_WIDTH + 12, 224), Color(0.08, 0.08, 0.08, 1.0))
+	# Outer shell (dark frame) with beveled upper corner trim
+	_add_rect(Vector2(-half_w - 6, -114), Vector2(ROOM_WIDTH + 12, 218), Color(0.08, 0.08, 0.08, 1.0))
+	_add_rect(Vector2(-half_w - 4, -112), Vector2(ROOM_WIDTH + 8, 4), Color(0.24, 0.24, 0.24, 1.0))
 
-	# Roof cap
-	_add_rect(Vector2(-half_w + 8, -124), Vector2(ROOM_WIDTH - 16, 12), Color(0.25, 0.25, 0.25, 1.0))
-	_add_rect(Vector2(-120, -130), Vector2(36, 7), Color(0.14, 0.14, 0.14, 1.0))
-	_add_rect(Vector2(84, -130), Vector2(36, 7), Color(0.14, 0.14, 0.14, 1.0))
+	# Stepped clerestory roof, ribs, vents, and roof conduit
+	_add_rect(Vector2(-half_w + 4, -124), Vector2(ROOM_WIDTH - 8, 11), Color(0.22, 0.22, 0.22, 1.0))
+	_add_rect(Vector2(-half_w + 10, -124), Vector2(ROOM_WIDTH - 20, 2), Color(0.55, 0.55, 0.55, 1.0))
+	_add_rect(Vector2(-half_w + 44, -132), Vector2(ROOM_WIDTH - 88, 9), Color(0.16, 0.16, 0.16, 1.0))
+	_add_rect(Vector2(-half_w + 48, -132), Vector2(ROOM_WIDTH - 96, 2), Color(0.45, 0.45, 0.45, 1.0))
+	for vx in [-145.0, -55.0, 55.0, 145.0]:
+		_add_rect(Vector2(vx - 14, -137), Vector2(28, 6), Color(0.12, 0.12, 0.12, 1.0))
+		_add_rect(Vector2(vx - 10, -139), Vector2(20, 2), Color(0.6, 0.6, 0.6, 1.0))
+	# Roof rib seams
+	for rx in range(-180, 181, 45):
+		_add_rect(Vector2(float(rx), -124), Vector2(2, 10), Color(0.12, 0.12, 0.12, 1.0))
 
 	# Interior back wall
-	_add_rect(Vector2(-half_w + 6, -102), Vector2(ROOM_WIDTH - 12, 174), Color(0.48, 0.48, 0.48, 1.0))
+	_add_rect(Vector2(-half_w + 6, -102), Vector2(ROOM_WIDTH - 12, 174), Color(0.46, 0.46, 0.46, 1.0))
 
-	# Windows along upper wall
-	for wx in [-135.0, 0.0, 135.0]:
-		_add_rect(Vector2(wx - 42, -82), Vector2(84, 58), Color(0.12, 0.12, 0.12, 1.0))
-		_add_rect(Vector2(wx - 38, -78), Vector2(76, 50), Color(0.85, 0.85, 0.85, 0.55))
+	# Upper wall trim & overhead luggage racks
+	_add_rect(Vector2(-half_w + 6, -102), Vector2(ROOM_WIDTH - 12, 10), Color(0.32, 0.32, 0.32, 1.0))
+	_add_rect(Vector2(-175, -90), Vector2(350, 2), Color(0.72, 0.72, 0.72, 1.0))
+	for bx in [-165.0, -70.0, 70.0, 165.0]:
+		_add_rect(Vector2(bx - 1, -90), Vector2(2, 7), Color(0.22, 0.22, 0.22, 1.0))
 
-	# Subtle center divider mark on the wall
-	#_add_rect(Vector2(-1, -102), Vector2(2, 174), Color(0.28, 0.28, 0.28, 0.5))
+	# Wainscoting & dado rail along lower interior wall
+	_add_rect(Vector2(-half_w + 6, 14), Vector2(ROOM_WIDTH - 12, 58), Color(0.34, 0.34, 0.34, 1.0))
+	_add_rect(Vector2(-half_w + 6, 11), Vector2(ROOM_WIDTH - 12, 4), Color(0.20, 0.20, 0.20, 1.0))
+	for px in range(-175, 176, 28):
+		_add_rect(Vector2(float(px), 18), Vector2(20, 48), Color(0.39, 0.39, 0.39, 1.0))
+		_add_rect(Vector2(float(px) + 2, 20), Vector2(16, 44), Color(0.31, 0.31, 0.31, 1.0))
 
-	# Floor deck
-	_add_rect(Vector2(-half_w + 6, FLOOR_Y), Vector2(ROOM_WIDTH - 12, 26), Color(0.18, 0.18, 0.18, 1.0))
+	# Detailed mullioned windows with transom bar, valance, and glass glare
+	for wx in [-126.0, 0.0, 126.0]:
+		_add_rect(Vector2(wx - 44, -82), Vector2(88, 62), Color(0.11, 0.11, 0.11, 1.0))
+		_add_rect(Vector2(wx - 40, -78), Vector2(80, 54), Color(0.82, 0.82, 0.82, 0.52))
+		# Top transom & valance
+		_add_rect(Vector2(wx - 40, -78), Vector2(80, 9), Color(0.22, 0.22, 0.22, 0.85))
+		_add_rect(Vector2(wx - 40, -66), Vector2(80, 3), Color(0.14, 0.14, 0.14, 1.0))
+		# Vertical center mullion
+		_add_rect(Vector2(wx - 1.5, -78), Vector2(3, 54), Color(0.14, 0.14, 0.14, 1.0))
+		# Diagonal glass reflection streaks
+		_add_poly([
+			Vector2(wx - 32, -62),
+			Vector2(wx - 22, -62),
+			Vector2(wx - 34, -28),
+			Vector2(wx - 38, -28),
+		], Color(0.95, 0.95, 0.95, 0.35))
+		_add_poly([
+			Vector2(wx + 12, -62),
+			Vector2(wx + 18, -62),
+			Vector2(wx + 6, -28),
+			Vector2(wx + 1, -28),
+		], Color(0.95, 0.95, 0.95, 0.25))
+		# Window sill
+		_add_rect(Vector2(wx - 46, -20), Vector2(92, 4), Color(0.22, 0.22, 0.22, 1.0))
+
+	# Vertical grab poles & hanging ceiling lamps between windows
+	for lx in [-63.0, 63.0]:
+		_add_rect(Vector2(lx - 1.5, -102), Vector2(3, 174), Color(0.26, 0.26, 0.26, 0.75))
+		# Ceiling lamp fixture
+		_add_rect(Vector2(lx - 1, -102), Vector2(2, 10), Color(0.12, 0.12, 0.12, 1.0))
+		_add_rect(Vector2(lx - 7, -92), Vector2(14, 4), Color(0.16, 0.16, 0.16, 1.0))
+		_add_rect(Vector2(lx - 4, -88), Vector2(8, 5), Color(0.92, 0.92, 0.92, 0.9))
+
+	# End vestibule sliding doors (left and right)
+	for side: float in [-1.0, 1.0]:
+		var door_x := side * (half_w - 22.0) - 14.0
+		_add_rect(Vector2(door_x, -86), Vector2(28, 158), Color(0.20, 0.20, 0.20, 1.0))
+		_add_rect(Vector2(door_x + 3, -83), Vector2(22, 152), Color(0.30, 0.30, 0.30, 1.0))
+		# Door porthole window
+		_add_rect(Vector2(door_x + 7, -68), Vector2(14, 34), Color(0.10, 0.10, 0.10, 1.0))
+		_add_rect(Vector2(door_x + 9, -66), Vector2(10, 30), Color(0.75, 0.75, 0.75, 0.5))
+		# Door handle
+		var handle_x := door_x + (18.0 if side < 0.0 else 6.0)
+		_add_rect(Vector2(handle_x, -8), Vector2(4, 14), Color(0.80, 0.80, 0.80, 1.0))
+
+	# Floor deck & threshold trim
+	_add_rect(Vector2(-half_w + 6, FLOOR_Y), Vector2(ROOM_WIDTH - 12, 22), Color(0.18, 0.18, 0.18, 1.0))
 	_add_rect(Vector2(-half_w + 6, FLOOR_Y), Vector2(ROOM_WIDTH - 12, 3), Color(0.85, 0.85, 0.85, 1.0))
 
-	# Couplings (left and right)
-	_add_rect(Vector2(-half_w - 22, 78), Vector2(22, 10), Color(0.12, 0.12, 0.12, 1.0))
-	_add_rect(Vector2(half_w, 78), Vector2(22, 10), Color(0.12, 0.12, 0.12, 1.0))
+	# Heavy underframe chassis I-beam, rivets, and air-brake equipment
+	_add_rect(Vector2(-half_w - 4, 94), Vector2(ROOM_WIDTH + 8, 12), Color(0.11, 0.11, 0.11, 1.0))
+	_add_rect(Vector2(-half_w - 4, 94), Vector2(ROOM_WIDTH + 8, 2), Color(0.36, 0.36, 0.36, 1.0))
+	_add_rect(Vector2(-half_w - 4, 104), Vector2(ROOM_WIDTH + 8, 2), Color(0.26, 0.26, 0.26, 1.0))
+	for rvx in range(-208, 209, 16):
+		_add_rect(Vector2(float(rvx), 99), Vector2(2, 2), Color(0.65, 0.65, 0.65, 1.0))
+	# Under-car battery box & air reservoir tank
+	_add_rect(Vector2(-68, 106), Vector2(56, 16), Color(0.14, 0.14, 0.14, 1.0))
+	_add_rect(Vector2(-64, 109), Vector2(48, 10), Color(0.22, 0.22, 0.22, 1.0))
+	_add_rect(Vector2(12, 107), Vector2(52, 12), Color(0.16, 0.16, 0.16, 1.0))
+	_add_rect(Vector2(16, 109), Vector2(44, 3), Color(0.38, 0.38, 0.38, 1.0))
 
-	# Wheels
+	# Accordion gangway bellows & heavy knuckle couplings (left and right)
+	for side: float in [-1.0, 1.0]:
+		var edge_x := side * half_w
+		var dir := side
+		for fold in range(3):
+			var fx := edge_x + dir * (float(fold) * 6.0)
+			if dir < 0.0:
+				fx -= 6.0
+			var shade := 0.14 if fold % 2 == 0 else 0.24
+			_add_rect(Vector2(fx, -78), Vector2(6, 154), Color(shade, shade, shade, 1.0))
+		var coupler_x := edge_x - 24.0 if side < 0.0 else edge_x
+		_add_rect(Vector2(coupler_x, 82), Vector2(24, 10), Color(0.10, 0.10, 0.10, 1.0))
+		_add_rect(Vector2(coupler_x + (2.0 if side < 0.0 else 16.0), 79), Vector2(6, 16), Color(0.28, 0.28, 0.28, 1.0))
+
+	# Bogie (truck) suspension frames & detailed wheels
+	for bogie_x in [-139.0, 139.0]:
+		_add_rect(Vector2(bogie_x - 36, 106), Vector2(72, 10), Color(0.16, 0.16, 0.16, 1.0))
+		_add_rect(Vector2(bogie_x - 14, 108), Vector2(28, 12), Color(0.26, 0.26, 0.26, 1.0))
+		# Coil spring ribs
+		for sy in [110.0, 114.0, 118.0]:
+			_add_rect(Vector2(bogie_x - 10, sy), Vector2(20, 2), Color(0.55, 0.55, 0.55, 1.0))
+
 	for wheel_x in [-160.0, -118.0, 118.0, 160.0]:
 		var wheel := _create_wheel()
-		wheel.position = Vector2(wheel_x, 114)
+		wheel.position = Vector2(wheel_x, 115)
 		add_child(wheel)
 		_wheel_nodes.append(wheel)
 
@@ -492,6 +614,8 @@ func _spawn_player() -> void:
 
 
 func _spawn_enemies() -> void:
+	if room_number <= 0:
+		return
 	var keys_pool := VALID_KEYS.duplicate()
 	keys_pool.shuffle()
 
@@ -523,7 +647,7 @@ func _spawn_enemies() -> void:
 		_enemy_attack_durations.append(attack_dur)
 		_enemy_attack_timers.append(attack_dur)
 
-		# Dark silhouette body
+		# Light-toned body matching player colour palette
 		var height_offset := float(i % 2) * 5.0
 		var body := Polygon2D.new()
 		body.polygon = PackedVector2Array([
@@ -532,8 +656,19 @@ func _spawn_enemies() -> void:
 			Vector2(11, -50 - height_offset),
 			Vector2(-11, -50 - height_offset),
 		])
-		body.color = Color(0.1, 0.1, 0.1, 1.0)
+		body.color = Color(0.92, 0.92, 0.92, 1.0)
 		enemy.add_child(body)
+
+		# Inner vest/shadow matching player
+		var vest := Polygon2D.new()
+		vest.polygon = PackedVector2Array([
+			Vector2(-6, 0),
+			Vector2(6, 0),
+			Vector2(4, -44 - height_offset),
+			Vector2(-4, -44 - height_offset),
+		])
+		vest.color = Color(0.15, 0.15, 0.15, 1.0)
+		enemy.add_child(vest)
 
 		# Head group
 		var head_group := Node2D.new()
@@ -544,10 +679,10 @@ func _spawn_enemies() -> void:
 			Vector2(6, -74 - height_offset),
 			Vector2(-6, -74 - height_offset),
 		])
-		head.color = Color(0.14, 0.14, 0.14, 1.0)
+		head.color = Color(0.95, 0.95, 0.95, 1.0)
 		head_group.add_child(head)
 
-		# Bright eye facing left toward player
+		# Dark eye/visor facing left toward player
 		var eye := Polygon2D.new()
 		eye.position = Vector2(-5, -63 - height_offset)
 		eye.polygon = PackedVector2Array([
@@ -556,7 +691,7 @@ func _spawn_enemies() -> void:
 			Vector2(3, 2),
 			Vector2(-3, 2),
 		])
-		eye.color = Color(0.95, 0.95, 0.95, 1.0)
+		eye.color = Color(0.08, 0.08, 0.08, 1.0)
 		head_group.add_child(eye)
 
 		enemy.add_child(head_group)
@@ -650,27 +785,56 @@ func _spawn_enemies() -> void:
 func _create_wheel() -> Node2D:
 	var wheel := Node2D.new()
 	var pts := PackedVector2Array()
+	var inner_pts := PackedVector2Array()
 	var radius := 16.0
-	for i in range(12):
-		var angle := (float(i) / 12.0) * TAU
-		pts.append(Vector2(cos(angle), sin(angle)) * radius)
+	var inner_radius := 11.5
+	for i in range(16):
+		var angle := (float(i) / 16.0) * TAU
+		var dir := Vector2(cos(angle), sin(angle))
+		pts.append(dir * radius)
+		inner_pts.append(dir * inner_radius)
 
 	var rim := Polygon2D.new()
 	rim.polygon = pts
-	rim.color = Color(0.1, 0.1, 0.1, 1.0)
+	rim.color = Color(0.08, 0.08, 0.08, 1.0)
 	wheel.add_child(rim)
 
-	var spoke := Polygon2D.new()
-	spoke.polygon = PackedVector2Array([
-		Vector2(-12, -2),
-		Vector2(12, -2),
-		Vector2(12, 2),
-		Vector2(-12, 2),
+	var dish := Polygon2D.new()
+	dish.polygon = inner_pts
+	dish.color = Color(0.24, 0.24, 0.24, 1.0)
+	wheel.add_child(dish)
+
+	for rot_deg in [0.0, 45.0, 90.0, 135.0]:
+		var spoke := Polygon2D.new()
+		spoke.polygon = PackedVector2Array([
+			Vector2(-11, -1.5),
+			Vector2(11, -1.5),
+			Vector2(11, 1.5),
+			Vector2(-11, 1.5),
+		])
+		spoke.rotation_degrees = rot_deg
+		spoke.color = Color(0.75, 0.75, 0.75, 1.0)
+		wheel.add_child(spoke)
+
+	var hub := Polygon2D.new()
+	hub.polygon = PackedVector2Array([
+		Vector2(-3.5, -3.5),
+		Vector2(3.5, -3.5),
+		Vector2(3.5, 3.5),
+		Vector2(-3.5, 3.5),
 	])
-	spoke.color = Color(0.75, 0.75, 0.75, 1.0)
-	wheel.add_child(spoke)
+	hub.color = Color(0.92, 0.92, 0.92, 1.0)
+	wheel.add_child(hub)
 
 	return wheel
+
+
+func _add_poly(points: Array[Vector2], color: Color) -> Polygon2D:
+	var poly := Polygon2D.new()
+	poly.polygon = PackedVector2Array(points)
+	poly.color = color
+	add_child(poly)
+	return poly
 
 
 func _add_rect(top_left: Vector2, rect_size: Vector2, color: Color) -> Polygon2D:

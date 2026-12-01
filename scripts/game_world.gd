@@ -3,6 +3,7 @@ extends Node2D
 const TRAIN_ROOM_SCENE: PackedScene = preload("res://scenes/train_room.tscn")
 const SYNE_FONT: FontFile = preload("res://assets/SyneMono-Regular.ttf")
 const ROOM_CENTER := Vector2(320.0, 275.0)
+const TITLE_CAR_X: float = 640.0
 const TRACK_Y: float = 405.0
 const TIE_SPACING: float = 40.0
 const KEY_MAP: Dictionary = {
@@ -35,8 +36,6 @@ var _streaks: Array[Polygon2D] = []
 @onready var game_name: Control = $MenuContainer/GameName
 @onready var start_button: Button = $MenuContainer/Start
 @onready var leave_button: Button = $MenuContainer/Leave
-@onready var train_butt: StaticBody2D = $TrainButt
-@onready var train_sprite: Sprite2D = $TrainButt/Train1
 @onready var mountain_bg: StaticBody2D = $MountainBG
 @onready var rooms_container: Node2D = $RoomsContainer
 @onready var game_hud: CanvasLayer = $GameHUD
@@ -56,6 +55,11 @@ func _ready() -> void:
 	_setup_rail_track()
 	_setup_speed_streaks()
 
+	# Render only the left half of the first car (Room 1) on the right side of the title screen
+	current_room_number = 1
+	_current_room = _spawn_room(1, TITLE_CAR_X)
+	_current_room.set_player_visible(false)
+
 
 func _process(delta: float) -> void:
 	_update_mountain_parallax(delta)
@@ -64,7 +68,7 @@ func _process(delta: float) -> void:
 
 
 func _unhandled_key_input(event: InputEvent) -> void:
-	if _is_transitioning or _is_dead or _current_room == null:
+	if not _game_started or _is_transitioning or _is_dead or _current_room == null:
 		return
 	if event is InputEventKey and event.pressed and not event.echo:
 		var key_event := event as InputEventKey
@@ -84,34 +88,26 @@ func start_game() -> void:
 	start_button.disabled = true
 	leave_button.disabled = true
 
-	# find the exact right edge of the locomotive so room 1 couples seamlessly behind it
-	var train_half_w := train_sprite.texture.get_width() * train_sprite.scale.x * 0.5
-	var train_right_edge := train_butt.position.x + train_sprite.position.x + train_half_w
-	var prev_car_right_target := ROOM_CENTER.x - TrainRoom.ROOM_SPACING + TrainRoom.ROOM_WIDTH * 0.5
-	var delta_x := prev_car_right_target - train_right_edge
-
-	# spawn room 1 (center target) and room 2 (right preview target) behind
-	current_room_number = 1
-	_current_room = _spawn_room(1, ROOM_CENTER.x - delta_x)
-	_next_room = _spawn_room(2, ROOM_CENTER.x + TrainRoom.ROOM_SPACING - delta_x)
+	# Bring Room 2 into view behind Room 1 as Room 1 slides to center
+	_next_room = _spawn_room(2, TITLE_CAR_X + TrainRoom.ROOM_SPACING)
 	_next_room.set_player_visible(false)
 
-	# Surge world speed as the train pulls into view
+	# Surge world speed as the train cars pull into view
 	_surge_world_speed(2.4, 1.5)
 
-	# fade menu out while the locomotive pulls Room 1 & 2 into view
+	# Fade menu out while the line of train cars slides into view
 	var tween := create_tween().set_parallel(true)
 	tween.tween_property(game_name, "modulate:a", 0.0, 0.45).set_trans(Tween.TRANS_SINE)
 	tween.tween_property(start_button, "modulate:a", 0.0, 0.45).set_trans(Tween.TRANS_SINE)
 	tween.tween_property(leave_button, "modulate:a", 0.0, 0.45).set_trans(Tween.TRANS_SINE)
 
-	tween.tween_property(train_butt, "position:x", train_butt.position.x + delta_x, 1.5).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN_OUT)
 	tween.tween_property(_current_room, "position:x", ROOM_CENTER.x, 1.5).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN_OUT)
 	tween.tween_property(_next_room, "position:x", ROOM_CENTER.x + TrainRoom.ROOM_SPACING, 1.5).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN_OUT)
 
 	await tween.finished
 
 	menu_container.visible = false
+	await _current_room.play_hop_onto_train()
 	_current_room.play_enter_anim()
 
 	room_label.text = "ROOM %d" % current_room_number
@@ -149,8 +145,6 @@ func next_room() -> void:
 	var tween := create_tween().set_parallel(true)
 	if is_instance_valid(departing_prev):
 		tween.tween_property(departing_prev, "position:x", departing_prev.position.x - TrainRoom.ROOM_SPACING, 0.65).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN_OUT)
-	elif is_instance_valid(train_butt) and train_butt.visible:
-		tween.tween_property(train_butt, "position:x", train_butt.position.x - TrainRoom.ROOM_SPACING, 0.65).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN_OUT)
 
 	tween.tween_property(old_current, "position:x", ROOM_CENTER.x - TrainRoom.ROOM_SPACING, 0.65).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN_OUT)
 	tween.tween_property(old_next, "position:x", ROOM_CENTER.x, 0.65).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN_OUT)
@@ -160,8 +154,6 @@ func next_room() -> void:
 
 	if is_instance_valid(departing_prev):
 		departing_prev.queue_free()
-	elif is_instance_valid(train_butt) and train_butt.visible:
-		train_butt.visible = false
 
 	_prev_room = old_current
 	_current_room = old_next

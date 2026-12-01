@@ -5,20 +5,17 @@
 [ext_resource type="StyleBox" uid="uid://b428t0e1ruqny" path="res://shaders/new_style_box_flat.tres" id="3_u1jpj"]
 [ext_resource type="Script" uid="uid://cff41eucls8hh" path="res://scripts/leave_button.gd" id="4_pdbwf"]
 [ext_resource type="Script" uid="uid://iyf42r4qp41d" path="res://scripts/start_button.gd" id="4_ph1f2"]
-[ext_resource type="Shader" uid="uid://bj7pne44ar30i" path="res://shaders/invert_colour.gdshader" id="4_uh34q"]
-[ext_resource type="Texture2D" uid="uid://x4deln3juyw3" path="res://assets/train1.png" id="5_ph1f2"]
-[ext_resource type="Script" uid="uid://cuaqqvjvx81de" path="res://scripts/float_sprite.gd" id="6_odt01"]
 [ext_resource type="Shader" uid="uid://dulh714s4h40d" path="res://shaders/three_tone_shader.gdshader" id="7_6ll7h"]
 [ext_resource type="AudioStream" uid="uid://bwxllgpx8364" path="res://audio/title.mp3" id="9_u1jpj"]
 [ext_resource type="Texture2D" uid="uid://cbxo68g4qyesc" path="res://assets/mountains.jpg" id="11_ph1f2"]
-[ext_resource type="Script" path="res://scripts/game_world.gd" id="12_gw"]
+[ext_resource type="Script" uid="uid://cqiy2q6u304f1" path="res://scripts/game_world.gd" id="12_gw"]
 
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_mcbma"]
 content_margin_left = 24.0
 content_margin_top = 12.0
 content_margin_right = 24.0
 content_margin_bottom = 12.0
-bg_color = Color(0.16616917, 0.16616917, 0.1661691, 0.7137255)
+bg_color = Color(0.22, 0.22, 0.22, 1)
 border_color = Color(1, 1, 1, 1)
 corner_radius_top_left = 12
 corner_radius_top_right = 12
@@ -55,29 +52,6 @@ corner_radius_bottom_right = 12
 corner_radius_bottom_left = 12
 corner_detail = 2
 shadow_color = Color(18.892157, 18.892157, 18.892157, 1)
-
-[sub_resource type="ShaderMaterial" id="ShaderMaterial_ea1x0"]
-shader = ExtResource("4_uh34q")
-
-[sub_resource type="Gradient" id="Gradient_smoke_tex"]
-offsets = PackedFloat32Array(0, 0.45, 0.78, 1)
-colors = PackedColorArray(1, 1, 1, 1, 0.85, 0.85, 0.85, 0.85, 0.5, 0.5, 0.5, 0.4, 0.2, 0.2, 0.2, 0)
-
-[sub_resource type="GradientTexture2D" id="GradientTexture2D_smoke"]
-gradient = SubResource("Gradient_smoke_tex")
-width = 48
-height = 48
-fill = 1
-fill_from = Vector2(0.5, 0.5)
-fill_to = Vector2(0.5, 0)
-
-[sub_resource type="Curve" id="Curve_smoke_scale"]
-_data = [Vector2(0, 0.35), 0.0, 1.8, 0, 0, Vector2(0.55, 1.05), 0.7, 0.7, 0, 0, Vector2(1, 1.4), 0.2, 0.0, 0, 0]
-point_count = 3
-
-[sub_resource type="Gradient" id="Gradient_smoke_color"]
-offsets = PackedFloat32Array(0, 0.35, 0.7, 1)
-colors = PackedColorArray(1, 1, 1, 0.95, 0.75, 0.75, 0.75, 0.85, 0.5, 0.5, 0.5, 0.5, 0.2, 0.2, 0.2, 0)
 
 [sub_resource type="ShaderMaterial" id="ShaderMaterial_y32ns"]
 shader = ExtResource("7_6ll7h")
@@ -129,7 +103,7 @@ scale = Vector2(0.9, 1)
 theme_override_colors/font_pressed_color = Color(0, 0, 0, 1)
 theme_override_fonts/font = ExtResource("1_bhwwd")
 theme_override_font_sizes/font_size = 24
-theme_override_styles/normal = ExtResource("3_u1jpj")
+theme_override_styles/normal = SubResource("StyleBoxFlat_u1jpj")
 theme_override_styles/pressed = SubResource("StyleBoxFlat_mcbma")
 theme_override_styles/hover = SubResource("StyleBoxFlat_ik71a")
 text = "PLAY"
@@ -146,41 +120,10 @@ theme_override_colors/font_pressed_color = Color(0, 0, 0, 1)
 theme_override_fonts/font = ExtResource("1_bhwwd")
 theme_override_font_sizes/font_size = 18
 theme_override_styles/normal = SubResource("StyleBoxFlat_u1jpj")
+theme_override_styles/pressed = SubResource("StyleBoxFlat_mcbma")
+theme_override_styles/hover = SubResource("StyleBoxFlat_ik71a")
 text = "quit"
 script = ExtResource("4_pdbwf")
-
-[node name="TrainButt" type="StaticBody2D" parent="." unique_id=121489233]
-
-[node name="Train1" type="Sprite2D" parent="TrainButt" unique_id=548384170]
-z_index = 5
-material = SubResource("ShaderMaterial_ea1x0")
-position = Vector2(1378.5936, 275.53122)
-scale = Vector2(0.612552, 0.61255205)
-texture = ExtResource("5_ph1f2")
-flip_h = true
-script = ExtResource("6_odt01")
-
-[node name="SmokeParticles" type="CPUParticles2D" parent="TrainButt" unique_id=1894512031]
-position = Vector2(429.59363, 97.53122)
-amount = 28
-texture = SubResource("GradientTexture2D_smoke")
-lifetime = 2.2
-preprocess = 2.0
-emission_shape = 3
-emission_rect_extents = Vector2(12, 2)
-direction = Vector2(-0.85, -0.5)
-spread = 22.0
-gravity = Vector2(-12, -18)
-initial_velocity_min = 30.0
-initial_velocity_max = 50.0
-angular_velocity_min = -35.0
-angular_velocity_max = 35.0
-damping_min = 8.0
-damping_max = 16.0
-scale_amount_min = 0.45
-scale_amount_max = 0.85
-scale_amount_curve = SubResource("Curve_smoke_scale")
-color_ramp = SubResource("Gradient_smoke_color")
 
 [node name="MountainBG" type="StaticBody2D" parent="." unique_id=1896380893]
 position = Vector2(-8, 83.00001)
@@ -193,12 +136,12 @@ position = Vector2(1180, 625.00006)
 scale = Vector2(1.3116063, 1.3116064)
 texture = ExtResource("11_ph1f2")
 
-[node name="RoomsContainer" type="Node2D" parent="."]
+[node name="RoomsContainer" type="Node2D" parent="." unique_id=1749991151]
 
-[node name="GameHUD" type="CanvasLayer" parent="."]
+[node name="GameHUD" type="CanvasLayer" parent="." unique_id=1979646613]
 visible = false
 
-[node name="RoomLabel" type="Label" parent="GameHUD"]
+[node name="RoomLabel" type="Label" parent="GameHUD" unique_id=1075509415]
 z_index = 4096
 offset_left = 24.0
 offset_top = 18.0
@@ -210,7 +153,7 @@ theme_override_fonts/font = ExtResource("1_bhwwd")
 theme_override_font_sizes/font_size = 24
 text = "ROOM 1"
 
-[node name="NextRoomButton" type="Button" parent="GameHUD"]
+[node name="NextRoomButton" type="Button" parent="GameHUD" unique_id=1017462021]
 z_index = 4096
 offset_left = 428.0
 offset_top = 414.0
@@ -225,7 +168,12 @@ theme_override_styles/hover = SubResource("StyleBoxFlat_ik71a")
 theme_override_styles/disabled = SubResource("StyleBoxFlat_u1jpj")
 text = "NEXT ROOM ->"
 
+[node name="AudioStreamPlayer" type="AudioStreamPlayer" parent="." unique_id=1675694135]
+stream = ExtResource("9_u1jpj")
+autoplay = true
+
 [node name="ShaderContainer" type="CanvasLayer" parent="." unique_id=1123209779]
+layer = 10
 
 [node name="ColorRect" type="ColorRect" parent="ShaderContainer" unique_id=342853796]
 material = SubResource("ShaderMaterial_y32ns")
@@ -236,10 +184,6 @@ grow_horizontal = 2
 grow_vertical = 2
 mouse_filter = 2
 metadata/_edit_lock_ = true
-
-[node name="AudioStreamPlayer" type="AudioStreamPlayer" parent="." unique_id=1675694135]
-stream = ExtResource("9_u1jpj")
-autoplay = true
 
 [connection signal="pressed" from="MenuContainer/Start" to="." method="start_game"]
 [connection signal="button_down" from="MenuContainer/Leave" to="MenuContainer/Leave" method="_on_button_down"]
