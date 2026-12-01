@@ -77,6 +77,8 @@ func start_game() -> void:
 		return
 	_game_started = true
 	_is_transitioning = true
+	SFX.play_click()
+	SFX.play_whistle()
 
 	start_button.disabled = true
 	leave_button.disabled = true
@@ -149,6 +151,7 @@ func next_room() -> void:
 	# Hand off the running player seamlessly into the next room as the cars slide left
 	old_next.play_run_in()
 	_surge_world_speed(2.0, 0.65)
+	SFX.play_whoosh()
 
 	var tween := create_tween().set_parallel(true)
 	if is_instance_valid(departing_prev):
@@ -198,6 +201,7 @@ func _on_player_died() -> void:
 	_is_dead = true
 	_is_transitioning = true
 	next_room_button.disabled = true
+	SFX.play_death()
 
 	# Screen shake on impact & decelerate the train
 	var base_rooms_pos := rooms_container.position
@@ -398,4 +402,5 @@ func _spawn_room(room_num: int, x_pos: float) -> TrainRoom:
 
 
 func _on_next_room_button_pressed() -> void:
+	SFX.play_click()
 	next_room()

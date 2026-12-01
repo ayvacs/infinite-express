@@ -164,12 +164,15 @@ func handle_key_press(key_str: String) -> void:
 				break
 		if not any_alive:
 			_combat_active = false
+			SFX.play_clear()
 			var timer := get_tree().create_timer(0.22)
 			await timer.timeout
 			all_enemies_defeated.emit()
 
 
 func _play_hit_enemy_feedback(index: int) -> void:
+	if _enemy_remaining[index] > 0:
+		SFX.play_hit()
 	# Player quick lunge toward enemy
 	if is_instance_valid(_player_node):
 		var p_tween := create_tween()
@@ -196,6 +199,7 @@ func _play_hit_enemy_feedback(index: int) -> void:
 
 func _defeat_enemy(index: int) -> void:
 	_enemy_alive[index] = false
+	SFX.play_defeat()
 	var enemy := _enemy_nodes[index]
 	if is_instance_valid(_enemy_key_badges[index]):
 		_enemy_key_badges[index].visible = false
@@ -242,6 +246,7 @@ func _trigger_enemy_attack(index: int) -> void:
 
 
 func _play_wrong_key_feedback() -> void:
+	SFX.play_wrong()
 	if is_instance_valid(_player_node):
 		var base_x := -115.0
 		var tween := create_tween()

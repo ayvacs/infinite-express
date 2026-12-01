@@ -18,6 +18,7 @@ func _ready() -> void:
     start_y = position.y;
     time_passed += offset;
     pivot_offset = size / 2.0 # center pivot point
+    mouse_entered.connect(SFX.play_hover)
 
 
 # Called every frame. 'delta' is the elapsed time since the previous frame.
