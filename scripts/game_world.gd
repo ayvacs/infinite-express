@@ -1,9 +1,20 @@
 extends Node2D
 
 const TRAIN_ROOM_SCENE: PackedScene = preload("res://scenes/train_room.tscn")
+const SYNE_FONT: FontFile = preload("res://assets/SyneMono-Regular.ttf")
 const ROOM_CENTER := Vector2(320.0, 275.0)
 const TRACK_Y: float = 405.0
 const TIE_SPACING: float = 40.0
+const KEY_MAP: Dictionary = {
+	KEY_W: "W",
+	KEY_A: "A",
+	KEY_S: "S",
+	KEY_D: "D",
+	KEY_I: "I",
+	KEY_J: "J",
+	KEY_K: "K",
+	KEY_L: "L",
+}
 
 var current_room_number: int = 0
 var _prev_room: TrainRoom = null
@@ -11,6 +22,7 @@ var _current_room: TrainRoom = null
 var _next_room: TrainRoom = null
 var _is_transitioning: bool = false
 var _game_started: bool = false
+var _is_dead: bool = false
 var _world_speed_mult: float = 1.0
 
 var _mountain_a: Sprite2D
@@ -30,6 +42,7 @@ var _streaks: Array[Polygon2D] = []
 @onready var game_hud: CanvasLayer = $GameHUD
 @onready var room_label: Label = $GameHUD/RoomLabel
 @onready var next_room_button: Button = $GameHUD/NextRoomButton
+@onready var audio_player: AudioStreamPlayer = $AudioStreamPlayer
 
 
 func _ready() -> void:
@@ -47,6 +60,16 @@ func _process(delta: float) -> void:
 	_update_mountain_parallax(delta)
 	_update_rail_track(delta)
 	_update_speed_streaks(delta)
+
+
+func _unhandled_key_input(event: InputEvent) -> void:
+	if _is_transitioning or _is_dead or _current_room == null:
+		return
+	if event is InputEventKey and event.pressed and not event.echo:
+		var key_event := event as InputEventKey
+		if KEY_MAP.has(key_event.keycode):
+			_current_room.handle_key_press(KEY_MAP[key_event.keycode])
+			get_viewport().set_input_as_handled()
 
 
 func start_game() -> void:
@@ -100,13 +123,16 @@ func start_game() -> void:
 	await hud_tween.finished
 
 	_is_transitioning = false
+	_connect_room_signals(_current_room)
+	_current_room.start_combat()
 
 
 func next_room() -> void:
-	if _is_transitioning or _current_room == null:
+	if _is_transitioning or _is_dead or _current_room == null:
 		return
 	_is_transitioning = true
 	next_room_button.disabled = true
+	_current_room.stop_combat()
 
 	var departing_prev := _prev_room
 	var old_current := _current_room
@@ -150,6 +176,102 @@ func next_room() -> void:
 
 	next_room_button.disabled = false
 	_is_transitioning = false
+	_connect_room_signals(_current_room)
+	_current_room.start_combat()
+
+
+func _connect_room_signals(room: TrainRoom) -> void:
+	if not room.all_enemies_defeated.is_connected(_on_room_cleared):
+		room.all_enemies_defeated.connect(_on_room_cleared)
+	if not room.player_hit.is_connected(_on_player_died):
+		room.player_hit.connect(_on_player_died)
+
+
+func _on_room_cleared() -> void:
+	if not _is_dead:
+		next_room()
+
+
+func _on_player_died() -> void:
+	if _is_dead:
+		return
+	_is_dead = true
+	_is_transitioning = true
+	next_room_button.disabled = true
+
+	# Screen shake on impact & decelerate the train
+	var base_rooms_pos := rooms_container.position
+	var shake_tween := create_tween()
+	for step in [Vector2(-7, 4), Vector2(6, -5), Vector2(-4, 3), Vector2(3, -2), Vector2.ZERO]:
+		shake_tween.tween_property(rooms_container, "position", base_rooms_pos + step, 0.045)
+
+	var speed_tween := create_tween()
+	speed_tween.tween_property(self, "_world_speed_mult", 0.08, 0.65).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+
+	# Hide corner HUD cleanly
+	var hud_fade := create_tween().set_parallel(true)
+	hud_fade.tween_property(room_label, "modulate:a", 0.0, 0.2)
+	hud_fade.tween_property(next_room_button, "modulate:a", 0.0, 0.2)
+
+	# Full-screen death overlay
+	var overlay := CanvasLayer.new()
+	overlay.layer = 20
+	add_child(overlay)
+
+	var curtain := ColorRect.new()
+	curtain.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	curtain.color = Color(0.0, 0.0, 0.0, 0.0)
+	curtain.mouse_filter = Control.MOUSE_FILTER_STOP
+	overlay.add_child(curtain)
+
+	var title := Label.new()
+	title.text = "YOU DIED"
+	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	title.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	title.position = Vector2(0, 175)
+	title.size = Vector2(640, 72)
+	title.pivot_offset = title.size * 0.5
+	title.scale = Vector2(1.35, 1.35)
+	title.modulate.a = 0.0
+	title.add_theme_font_override("font", SYNE_FONT)
+	title.add_theme_font_size_override("font_size", 52)
+	title.add_theme_color_override("font_color", Color(0.95, 0.95, 0.95, 1.0))
+	title.add_theme_color_override("font_outline_color", Color(0.0, 0.0, 0.0, 1.0))
+	title.add_theme_constant_override("outline_size", 16)
+	overlay.add_child(title)
+
+	var subtitle := Label.new()
+	subtitle.text = "REACHED ROOM %d" % current_room_number
+	subtitle.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	subtitle.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	subtitle.position = Vector2(0, 245)
+	subtitle.size = Vector2(640, 32)
+	subtitle.modulate.a = 0.0
+	subtitle.add_theme_font_override("font", SYNE_FONT)
+	subtitle.add_theme_font_size_override("font_size", 18)
+	subtitle.add_theme_color_override("font_color", Color(0.75, 0.75, 0.75, 1.0))
+	subtitle.add_theme_color_override("font_outline_color", Color(0.0, 0.0, 0.0, 1.0))
+	subtitle.add_theme_constant_override("outline_size", 8)
+	overlay.add_child(subtitle)
+
+	var intro_tween := create_tween().set_parallel(true)
+	intro_tween.tween_property(curtain, "color:a", 0.78, 0.45).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
+	intro_tween.tween_property(title, "modulate:a", 1.0, 0.3).set_trans(Tween.TRANS_SINE)
+	intro_tween.tween_property(title, "scale", Vector2.ONE, 0.35).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	intro_tween.tween_property(subtitle, "modulate:a", 1.0, 0.4).set_delay(0.15)
+	await intro_tween.finished
+
+	await get_tree().create_timer(0.75).timeout
+
+	var outro_tween := create_tween().set_parallel(true)
+	outro_tween.tween_property(curtain, "color:a", 1.0, 0.45).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN)
+	outro_tween.tween_property(title, "modulate:a", 0.0, 0.35)
+	outro_tween.tween_property(subtitle, "modulate:a", 0.0, 0.35)
+	if is_instance_valid(audio_player):
+		outro_tween.tween_property(audio_player, "volume_db", -30.0, 0.45)
+	await outro_tween.finished
+
+	get_tree().reload_current_scene()
 
 
 func _surge_world_speed(peak: float, duration: float) -> void:

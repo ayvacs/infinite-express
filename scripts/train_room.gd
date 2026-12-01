@@ -1,6 +1,12 @@
 extends Node2D
 class_name TrainRoom
 
+signal all_enemies_defeated
+signal player_hit
+
+const SYNE_FONT: FontFile = preload("res://assets/SyneMono-Regular.ttf")
+const VALID_KEYS: Array[String] = ["W", "A", "S", "D", "I", "J", "K", "L"]
+
 const ROOM_WIDTH: float = 440.0
 const ROOM_SPACING: float = 476.0
 const FLOOR_Y: float = 72.0
@@ -20,6 +26,16 @@ var _wheel_nodes: Array[Node2D] = []
 var _blink_timer: float = 2.4
 var _enemy_blink_timers: Array[float] = [1.2, 2.5, 3.1]
 var _is_running: bool = false
+
+var _combat_active: bool = false
+var _enemy_keys: Array[String] = []
+var _enemy_remaining: Array[int] = []
+var _enemy_alive: Array[bool] = [true, true, true]
+var _enemy_key_badges: Array[Panel] = []
+var _enemy_count_labels: Array[Label] = []
+var _enemy_bars: Array[Polygon2D] = []
+var _enemy_attack_timers: Array[float] = []
+var _enemy_attack_durations: Array[float] = []
 
 
 func setup(number: int) -> void:
@@ -65,7 +81,7 @@ func _process(delta: float) -> void:
 
 	for i in range(_enemy_nodes.size()):
 		var enemy := _enemy_nodes[i]
-		if not is_instance_valid(enemy):
+		if not is_instance_valid(enemy) or not _enemy_alive[i]:
 			continue
 		var phase := float(i) * 1.5 + float(room_number) * 0.7
 		var sway := sin(_time * 2.8 + phase)
@@ -74,6 +90,15 @@ func _process(delta: float) -> void:
 		enemy.rotation_degrees = sway * 1.8
 		_enemy_heads[i].position.y = pulse * 1.5
 		_update_enemy_blink(i, delta)
+
+		if _combat_active:
+			_enemy_attack_timers[i] -= delta
+			var progress := clampf(1.0 - (_enemy_attack_timers[i] / _enemy_attack_durations[i]), 0.0, 1.0)
+			if is_instance_valid(_enemy_bars[i]):
+				_enemy_bars[i].scale.x = progress
+			if _enemy_attack_timers[i] <= 0.0:
+				_trigger_enemy_attack(i)
+				break
 
 
 func set_player_visible(is_visible: bool) -> void:
@@ -102,6 +127,142 @@ func play_run_in() -> void:
 	_is_running = false
 	_player_node.position.y = FLOOR_Y
 	_player_node.rotation_degrees = 0.0
+
+
+func start_combat() -> void:
+	_combat_active = true
+	_refresh_enemy_prompts()
+
+
+func stop_combat() -> void:
+	_combat_active = false
+
+
+func handle_key_press(key_str: String) -> void:
+	if not _combat_active:
+		return
+
+	var target_idx := -1
+	for i in range(_enemy_nodes.size()):
+		if _enemy_alive[i] and _enemy_keys[i] == key_str:
+			target_idx = i
+			break
+
+	if target_idx == -1:
+		_play_wrong_key_feedback()
+		return
+
+	_enemy_remaining[target_idx] -= 1
+	_play_hit_enemy_feedback(target_idx)
+
+	if _enemy_remaining[target_idx] <= 0:
+		_defeat_enemy(target_idx)
+		var any_alive := false
+		for alive in _enemy_alive:
+			if alive:
+				any_alive = true
+				break
+		if not any_alive:
+			_combat_active = false
+			var timer := get_tree().create_timer(0.22)
+			await timer.timeout
+			all_enemies_defeated.emit()
+
+
+func _play_hit_enemy_feedback(index: int) -> void:
+	# Player quick lunge toward enemy
+	if is_instance_valid(_player_node):
+		var p_tween := create_tween()
+		p_tween.tween_property(_player_node, "position:x", -90.0, 0.05).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+		p_tween.tween_property(_player_node, "position:x", -115.0, 0.1).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN_OUT)
+
+	# Pop the key circle and update remaining count
+	if is_instance_valid(_enemy_key_badges[index]):
+		var badge := _enemy_key_badges[index]
+		badge.scale = Vector2(1.28, 1.28)
+		var b_tween := create_tween()
+		b_tween.tween_property(badge, "scale", Vector2.ONE, 0.12).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+
+	_refresh_enemy_prompts()
+
+	# Brief hit recoil on living enemy
+	if _enemy_remaining[index] > 0 and is_instance_valid(_enemy_nodes[index]):
+		var enemy := _enemy_nodes[index]
+		var base_x := enemy.position.x
+		var e_tween := create_tween()
+		e_tween.tween_property(enemy, "position:x", base_x + 8.0, 0.04)
+		e_tween.tween_property(enemy, "position:x", base_x, 0.08)
+
+
+func _defeat_enemy(index: int) -> void:
+	_enemy_alive[index] = false
+	var enemy := _enemy_nodes[index]
+	if is_instance_valid(_enemy_key_badges[index]):
+		_enemy_key_badges[index].visible = false
+	if is_instance_valid(_enemy_count_labels[index]):
+		_enemy_count_labels[index].visible = false
+	if is_instance_valid(_enemy_bars[index]):
+		_enemy_bars[index].get_parent().visible = false
+
+	# Enemy knockback and fade
+	if is_instance_valid(enemy):
+		var e_tween := create_tween().set_parallel(true)
+		e_tween.tween_property(enemy, "position:x", enemy.position.x + 28.0, 0.18).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+		e_tween.tween_property(enemy, "rotation_degrees", 25.0, 0.18)
+		e_tween.tween_property(enemy, "modulate:a", 0.0, 0.2)
+		e_tween.chain().tween_callback(func() -> void:
+			if is_instance_valid(enemy):
+				enemy.visible = false
+		)
+
+
+func _trigger_enemy_attack(index: int) -> void:
+	_combat_active = false
+	for i in range(_enemy_nodes.size()):
+		if i < _enemy_key_badges.size() and is_instance_valid(_enemy_key_badges[i]):
+			_enemy_key_badges[i].visible = false
+		if i < _enemy_count_labels.size() and is_instance_valid(_enemy_count_labels[i]):
+			_enemy_count_labels[i].visible = false
+		if i < _enemy_bars.size() and is_instance_valid(_enemy_bars[i]):
+			_enemy_bars[i].get_parent().visible = false
+
+	var enemy := _enemy_nodes[index]
+	if is_instance_valid(enemy):
+		var e_tween := create_tween()
+		e_tween.tween_property(enemy, "position:x", -82.0, 0.14).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+		await e_tween.finished
+
+	if is_instance_valid(_player_node):
+		var p_tween := create_tween().set_parallel(true)
+		p_tween.tween_property(_player_node, "position:x", -155.0, 0.16).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+		p_tween.tween_property(_player_node, "rotation_degrees", -35.0, 0.16)
+		p_tween.tween_property(_player_node, "modulate:a", 0.35, 0.16)
+
+	player_hit.emit()
+
+
+func _play_wrong_key_feedback() -> void:
+	if is_instance_valid(_player_node):
+		var base_x := -115.0
+		var tween := create_tween()
+		tween.tween_property(_player_node, "position:x", base_x - 6.0, 0.04)
+		tween.tween_property(_player_node, "position:x", base_x + 6.0, 0.04)
+		tween.tween_property(_player_node, "position:x", base_x, 0.04)
+
+	for i in range(_enemy_attack_timers.size()):
+		if _enemy_alive[i]:
+			_enemy_attack_timers[i] = maxf(0.05, _enemy_attack_timers[i] - 0.35)
+
+
+func _refresh_enemy_prompts() -> void:
+	for i in range(_enemy_nodes.size()):
+		if not is_instance_valid(_enemy_count_labels[i]):
+			continue
+		if not _enemy_alive[i]:
+			_enemy_key_badges[i].visible = false
+			_enemy_count_labels[i].visible = false
+			continue
+		_enemy_count_labels[i].text = "x%d" % _enemy_remaining[i]
 
 
 func play_enter_anim() -> void:
@@ -270,11 +431,24 @@ func _spawn_player() -> void:
 
 
 func _spawn_enemies() -> void:
+	var keys_pool := VALID_KEYS.duplicate()
+	keys_pool.shuffle()
+
+	var max_presses := mini(6, 3 + int(room_number / 2))
+	var base_duration := maxf(3.0, 5.6 - float(room_number - 1) * 0.22)
 	var enemy_positions: Array[float] = [55.0, 115.0, 175.0]
 	for i in range(enemy_positions.size()):
 		var enemy := Node2D.new()
 		enemy.name = "Enemy%d" % (i + 1)
 		enemy.position = Vector2(enemy_positions[i], FLOOR_Y)
+
+		var assigned_key: String = keys_pool[i]
+		var required_presses := randi_range(2, max_presses)
+		var attack_dur := base_duration + float(required_presses - 2) * 0.65 + float(i) * 0.35
+		_enemy_keys.append(assigned_key)
+		_enemy_remaining.append(required_presses)
+		_enemy_attack_durations.append(attack_dur)
+		_enemy_attack_timers.append(attack_dur)
 
 		# Dark silhouette body
 		var height_offset := float(i % 2) * 5.0
@@ -313,11 +487,83 @@ func _spawn_enemies() -> void:
 		head_group.add_child(eye)
 
 		enemy.add_child(head_group)
+
+		# White circle key badge with shadow (matching button StyleBoxFlat style)
+		var badge := Panel.new()
+		badge.name = "KeyBadge"
+		badge.size = Vector2(28, 28)
+		badge.position = Vector2(-24, -120 - height_offset)
+		badge.pivot_offset = badge.size * 0.5
+		badge.mouse_filter = Control.MOUSE_FILTER_IGNORE
+
+		var badge_style := StyleBoxFlat.new()
+		badge_style.bg_color = Color(1.0, 1.0, 1.0, 1.0)
+		badge_style.set_corner_radius_all(14)
+		badge_style.corner_detail = 8
+		badge_style.shadow_color = Color(0.0, 0.0, 0.0, 0.9)
+		badge_style.shadow_size = 5
+		badge_style.shadow_offset = Vector2(0, 2)
+		badge.add_theme_stylebox_override("panel", badge_style)
+
+		var key_label := Label.new()
+		key_label.name = "KeyLabel"
+		key_label.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+		key_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		key_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+		key_label.add_theme_font_override("font", SYNE_FONT)
+		key_label.add_theme_font_size_override("font_size", 16)
+		key_label.add_theme_color_override("font_color", Color(0.05, 0.05, 0.05, 1.0))
+		key_label.text = assigned_key
+		badge.add_child(key_label)
+		enemy.add_child(badge)
+
+		# Remaining press count label next to the circle
+		var count_label := Label.new()
+		count_label.name = "CountLabel"
+		count_label.position = Vector2(7, -117 - height_offset)
+		count_label.size = Vector2(28, 22)
+		count_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
+		count_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+		count_label.add_theme_font_override("font", SYNE_FONT)
+		count_label.add_theme_font_size_override("font_size", 14)
+		count_label.add_theme_color_override("font_color", Color(0.95, 0.95, 0.95, 1.0))
+		count_label.add_theme_color_override("font_outline_color", Color(0.05, 0.05, 0.05, 1.0))
+		count_label.add_theme_constant_override("outline_size", 6)
+		count_label.text = "x%d" % required_presses
+		enemy.add_child(count_label)
+
+		# Attack timer bar above enemy head
+		var bar_bg := Polygon2D.new()
+		bar_bg.position = Vector2(-18, -86 - height_offset)
+		bar_bg.polygon = PackedVector2Array([
+			Vector2(0, 0),
+			Vector2(36, 0),
+			Vector2(36, 4),
+			Vector2(0, 4),
+		])
+		bar_bg.color = Color(0.12, 0.12, 0.12, 1.0)
+		var bar_fill := Polygon2D.new()
+		bar_fill.polygon = PackedVector2Array([
+			Vector2(0, 0),
+			Vector2(36, 0),
+			Vector2(36, 4),
+			Vector2(0, 4),
+		])
+		bar_fill.scale.x = 0.0
+		bar_fill.color = Color(0.95, 0.95, 0.95, 1.0)
+		bar_bg.add_child(bar_fill)
+		enemy.add_child(bar_bg)
+
 		add_child(enemy)
 
 		_enemy_nodes.append(enemy)
 		_enemy_heads.append(head_group)
 		_enemy_eyes.append(eye)
+		_enemy_key_badges.append(badge)
+		_enemy_count_labels.append(count_label)
+		_enemy_bars.append(bar_fill)
+
+	_refresh_enemy_prompts()
 
 
 func _create_wheel() -> Node2D:
