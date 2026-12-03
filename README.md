@@ -56,3 +56,14 @@ The game is written in the **Godot 4** engine. This is my first Godot project an
 | Mountain background | Taken by Michael Gäbler and licensed under [Creative Commons Attribution 3.0 Unported](https://commons.wikimedia.org/wiki/File:Willow_Flats_area_and_Teton_Range_in_Grand_Teton_National_Park.jpg) |
 | Font | Syne Mono by Bonjour Monde, Lucas Descroix and licensed under the [Open Font License](https://fonts.google.com/specimen/Syne+Mono/about) |
 | Music | Pixel Mist by NoahBroah is [free to use](https://pixabay.com/music/ambient-pixel-mist-473049/). |
+
+# Build
+
+Building is done via GNU Make. Latest Godot 4 must be installed and on your system PATH. The project is built to `dist/`.
+
+```bash
+make          # Make everything
+make windows  # Export to x86_64 Windows executable
+make mac      # Export to universal macOS DMG
+make web      # Export to WebAssembly/HTML5
+```
