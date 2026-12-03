@@ -49,13 +49,13 @@ The game is written in the **Godot 4** engine. This is my first Godot project an
          width="90%" />
 </div>
 
-# Attributions
+# Credits
 
 | Description | Link |
 | - | - |
 | Mountain background | Taken by Michael Gäbler and licensed under [Creative Commons Attribution 3.0 Unported](https://commons.wikimedia.org/wiki/File:Willow_Flats_area_and_Teton_Range_in_Grand_Teton_National_Park.jpg) |
-| Font | Syne Mono by Bonjour Monde, Lucas Descroix and licensed under the [Open Font License](https://fonts.google.com/specimen/Syne+Mono/about) |
-| Music | Pixel Mist by NoahBroah is [free to use](https://pixabay.com/music/ambient-pixel-mist-473049/). |
+| Font | ]() |
+| Music | ](). |
 
 # Build
 

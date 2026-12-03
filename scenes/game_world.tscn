@@ -139,6 +139,22 @@ theme_override_styles/hover = SubResource("StyleBoxFlat_ik71a")
 text = "itch.io"
 script = ExtResource("2_pdbwf")
 
+[node name="Credits" type="Button" parent="MenuContainer" unique_id=1412238747]
+z_index = 4096
+offset_left = 145.0
+offset_top = 420.0
+offset_right = 280.0
+offset_bottom = 464.0
+scale = Vector2(0.9, 1)
+theme_override_colors/font_pressed_color = Color(0, 0, 0, 1)
+theme_override_fonts/font = ExtResource("1_bhwwd")
+theme_override_font_sizes/font_size = 16
+theme_override_styles/normal = SubResource("StyleBoxFlat_u1jpj")
+theme_override_styles/pressed = SubResource("StyleBoxFlat_mcbma")
+theme_override_styles/hover = SubResource("StyleBoxFlat_ik71a")
+text = "Credits"
+script = ExtResource("2_pdbwf")
+
 [node name="MountainBG" type="StaticBody2D" parent="." unique_id=1896380893]
 position = Vector2(-8, 83.00001)
 scale = Vector2(0.6976774, 0.6976774)
@@ -185,6 +201,7 @@ text = "NEXT ROOM ->"
 [node name="AudioStreamPlayer" type="AudioStreamPlayer" parent="." unique_id=1675694135]
 stream = ExtResource("9_u1jpj")
 autoplay = true
+parameters/looping = false
 
 [node name="ShaderContainer" type="CanvasLayer" parent="." unique_id=1123209779]
 layer = 10
@@ -202,4 +219,5 @@ metadata/_edit_lock_ = true
 [connection signal="pressed" from="MenuContainer/Start" to="." method="start_game"]
 [connection signal="button_down" from="MenuContainer/Leave" to="MenuContainer/Leave" method="_on_button_down"]
 [connection signal="pressed" from="MenuContainer/Itch" to="." method="_on_itch_button_pressed"]
+[connection signal="pressed" from="MenuContainer/Credits" to="." method="_on_credits_button_pressed"]
 [connection signal="pressed" from="GameHUD/NextRoomButton" to="." method="_on_next_room_button_pressed"]
