@@ -1,7 +1,7 @@
 [gd_scene format=3 uid="uid://din1uyq5b3p7y"]
 
 [ext_resource type="FontFile" uid="uid://c3vmewmweyrnr" path="res://assets/SyneMono-Regular.ttf" id="1_font"]
-[ext_resource type="Script" path="res://scripts/float_item.gd" id="2_float"]
+[ext_resource type="Script" uid="uid://ckchoxqovjthi" path="res://scripts/float_item.gd" id="2_float"]
 [ext_resource type="Shader" uid="uid://dulh714s4h40d" path="res://shaders/three_tone_shader.gdshader" id="3_shader"]
 [ext_resource type="Texture2D" uid="uid://cbxo68g4qyesc" path="res://assets/mountains.jpg" id="4_mtn"]
 [ext_resource type="Script" uid="uid://cw5m52gmwlhlf" path="res://scripts/github_banner.gd" id="5_banner"]

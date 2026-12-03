@@ -4,7 +4,13 @@
          width="100%" />
 </div>
 
-An infinitely long, increasingly difficult, train robbery game made for the [2026 3x3x3 Game Jam](https://itch.io/jam/3x3x3-jam). Fight your way car-by-car using `WASD` and `IJKL` before the passengers strike!
+<h2 align="center">
+    Published for free on <a
+        target="_blank"
+        href="https://ayvacs.itch.io/infinite-express">itch.io</a>!
+</h2>
+
+**Infinite Express** is an infinitely long, increasingly difficult, train robbery game made for the [2026 3x3x3 Game Jam](https://itch.io/jam/3x3x3-jam). Fight your way car-by-car using `WASD` and `IJKL` before the passengers strike!
 
 A game jam is a time-limited event where the participants make and publish a playable video game from scratch. This specific jam lasted three days only; restricted participants to using three colours; and had three themes:
 
@@ -16,7 +22,7 @@ The game is written in the **Godot 4** engine. This is my first Godot project an
 
 <div align="center">
     <img alt="Image showcasing the player (left) and three enemies (right) who each have a button indicator over their head showing you which button to press to defeat them."
-         src="branding/gh-enemies.jpg"
+         src="branding/gh-enemies.png"
          width="70%" />
 </div>
 
@@ -49,13 +55,13 @@ The game is written in the **Godot 4** engine. This is my first Godot project an
          width="90%" />
 </div>
 
-# Credits
+# Attributions
 
 | Description | Link |
 | - | - |
 | Mountain background | Taken by Michael Gäbler and licensed under [Creative Commons Attribution 3.0 Unported](https://commons.wikimedia.org/wiki/File:Willow_Flats_area_and_Teton_Range_in_Grand_Teton_National_Park.jpg) |
-| Font | ]() |
-| Music | ](). |
+| Font | Syne Mono by Bonjour Monde, Lucas Descroix and licensed under the [Open Font License](https://fonts.google.com/specimen/Syne+Mono/about) |
+| Music | Pixel Mist by NoahBroah is [free to use](https://pixabay.com/music/ambient-pixel-mist-473049/). |
 
 # Build
 

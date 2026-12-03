@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://c3kv5ohoff156"
-path="res://.godot/imported/gh-enemies.jpg-fa4d0a582879b66d0bad4fbe5295828a.ctex"
+uid="uid://df35beb4ijsps"
+path="res://.godot/imported/gh-enemies.png-752a0dca205de2b58319b74fc5249435.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://branding/gh-enemies.jpg"
-dest_files=["res://.godot/imported/gh-enemies.jpg-fa4d0a582879b66d0bad4fbe5295828a.ctex"]
+source_file="res://branding/gh-enemies.png"
+dest_files=["res://.godot/imported/gh-enemies.png-752a0dca205de2b58319b74fc5249435.ctex"]
 
 [params]
 
